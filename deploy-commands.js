@@ -6,8 +6,6 @@ const { clientId, guildId, token } = require('./config.json');
 
 const commands = [
 	new SlashCommandBuilder().setName('ping').setDescription('Replies with pong!'),
-    new SlashCommandBuilder().setName('server').setDescription('Replies with pong!'),
-    new SlashCommandBuilder().setName('user').setDescription('Replies with pong!'),
     new SlashCommandBuilder().setName('play').setDescription('Plays a song.').addStringOption(option => option.setName('song').setDescription('Enter the song name').setRequired(true)),
 	new SlashCommandBuilder().setName('pause').setDescription('Pauses/unpauses the music player.'),
 	new SlashCommandBuilder().setName('unpause').setDescription('Unpauses the music player.'),
