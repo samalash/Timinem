@@ -83,6 +83,10 @@ module.exports = {
             queue.get(interaction.guildId).songs.push(songInfo);
         }else{
             const searchResults = await playdl.search(arg1, { limit : 1 });
+            if (searchResults.length < 1){
+                await interaction.reply({content:":x: No results found.", ephemeral:false});
+                return;
+            }
             songInfo = {
                 title: searchResults[0].title,
                 url: searchResults[0].url
