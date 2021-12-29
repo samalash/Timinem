@@ -1,6 +1,6 @@
 const fs = require('fs');
 const { Client, Collection, Intents } = require('discord.js');
-const { clientId, guildId, token } = require('./config.json');
+// const { clientId, guildId, token } = require('./config.json');
 
 const myIntents = new Intents();
 myIntents.add(Intents.FLAGS.GUILD_MESSAGES, Intents.FLAGS.GUILD_VOICE_STATES, Intents.FLAGS.GUILDS);
@@ -24,25 +24,6 @@ client.once('ready', () => {
 	client.user.setActivity("music and stuff", { type: "PLAYING" });
 });
 
-/*
-const queueStuff = {
-    "queue": new Map(),
-    "serverQueue": 0
-}
-*/
-
-//export const queueStuff = {
-//    queue: new Map()
-//}
-/*
-module.exports = {
-    queue: new Map()
-}
-*/
-
-
-//const serverQueue = queue.get(message.guild.id);
-//const serverQueue = 0;
 
 
 const ytdl = require('ytdl-core');
@@ -65,4 +46,4 @@ client.on('interactionCreate', async interaction => {
 });
 
 
-client.login(token);
+client.login(process.env.BOT_TOKEN);
