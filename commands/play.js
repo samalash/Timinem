@@ -1,0 +1,165 @@
+const { SlashCommandBuilder } = require('@discordjs/builders');
+//const { queue, serverQueue } = require('./index.js');
+//import queueStuff from './index';
+//import queue from './index';
+const { queue } = require('../queueMap.js');
+
+const ytdl = require('ytdl-core');
+const { joinVoiceChannel } = require('@discordjs/voice');
+const { IntegrationApplication } = require('discord.js');
+const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
+const playdl = require('play-dl');
+
+module.exports = {
+	data: new SlashCommandBuilder()
+		.setName('play')
+		.setDescription('Plays a song.')
+        .addStringOption(option => option.setName('song').setDescription('Enter the song name').setRequired(true)),
+	async execute(interaction) {
+        //serverQueue = queue.get(interaction.guildId);
+        const arg1 = interaction.options.getString("song");
+        const voiceChannel = interaction.member.voice.channel;
+        var newQueue = false;
+
+
+        console.log("Play command used: " + arg1);
+        
+        
+        // IF USER IS NOT IN VOICE CHANNEL
+        if(!voiceChannel){
+            await interaction.reply({content:"Please join a voice channel before playing.", ephemeral:false});
+            return;
+        }
+
+        // IF NO SONG ARGUMENT AND BOT NOT IN CHANNEL (only activates if arg1 not required)
+        if (!arg1 && !serverQueue){
+            await interaction.reply({content:"You need to specify a song for the bot to join.", ephemeral:false});
+            return;
+        }
+        
+        
+        
+        if (!queue.get(interaction.guildId)){
+            newQueue = true;
+            const queueDetails = {
+                textChannel: interaction.channel,
+                voiceChannel: interaction.member.voice.channel,
+                connection: null,
+                songs: [],
+                volume: 5,
+                playing: true,
+                queueLoop: false,
+                songLoop: false,
+            }
+            queue.set(interaction.guildId, queueDetails);
+            // serverQueue = function() { return queue.get(interaction.guildId); }
+            
+            
+            
+            
+            const connection = joinVoiceChannel({
+                channelId: voiceChannel.id,
+                guildId: voiceChannel.guild.id,
+                adapterCreator: voiceChannel.guild.voiceAdapterCreator,
+            });
+            queue.get(interaction.guildId).connection = connection;
+
+        }
+        if (voiceChannel.id != queue.get(interaction.guildId).connection.channelId){
+            const connection = joinVoiceChannel({
+                channelId: voiceChannel.id,
+                guildId: voiceChannel.guild.id,
+                adapterCreator: voiceChannel.guild.voiceAdapterCreator,
+            });
+            queue.get(interaction.guildId).connection = connection;
+        }
+        
+        if(playdl.yt_validate(arg1) === 'video'){
+            var videoInfo = await playdl.video_basic_info(arg1);
+            var songInfo = {
+                title: videoInfo.video_details.title,
+                url: videoInfo.video_details.url
+            }
+            queue.get(interaction.guildId).songs.push(songInfo);
+        }else{
+            const searchResults = await playdl.search(arg1, { limit : 1 });
+            songInfo = {
+                title: searchResults[0].title,
+                url: searchResults[0].url
+            }
+            queue.get(interaction.guildId).songs.push(songInfo);
+        }
+        
+        var currentSong = {
+            title: songInfo.title,
+            url: songInfo.url,
+        }
+        
+
+        const connection = queue.get(interaction.guildId).connection;
+
+
+        
+
+
+        async function playSequence(){
+            currentSong = queue.get(interaction.guildId).songs[0];
+            let stream = await playdl.stream(currentSong.url);
+            const resource = createAudioResource(stream.stream, {inputType: StreamType.Arbitrary, inlineVolume: true});
+            resource.volume.setVolume(1);
+
+            connection.subscribe(player);
+            player.play(resource);
+            console.log("Playing " + currentSong.title);
+        }
+        if(newQueue){
+            await interaction.reply({content:"Searched: `" + arg1 + "`\nPlaying:\n\n`" + currentSong.title + "` (" +  currentSong.url + ")", ephemeral:false});
+            
+                player = createAudioPlayer();
+                module.exports = {
+                    player,
+                }
+                playSequence();
+                
+                
+                
+                player.on(AudioPlayerStatus.Idle, () => {
+                    if(!queue.get(interaction.guildId).queueLoop && !queue.get(interaction.guildId).songLoop){
+                        queue.get(interaction.guildId).songs.shift();
+                        if (queue.get(interaction.guildId).songs.length > 0){
+                            playSequence();
+                            
+                        }else{
+                            queue.get(interaction.guildId).playing = true;
+                            return;
+                        }
+                        
+                    }else if(queue.get(interaction.guildId).queueLoop){
+                        queue.get(interaction.guildId).songs.push(queue.get(interaction.guildId).songs.shift());
+                        playSequence();
+                        console.log("qloop???");
+                    }else if(queue.get(interaction.guildId).songLoop){
+                        playSequence();
+                        console.log("sloop???");
+                    }
+
+                });
+                
+                
+            
+        }else if(queue.get(interaction.guildId).songs.length > 1){
+            await interaction.reply({content: "Searched: `" + arg1 + "`\nAdded to queue:\n\n`" + currentSong.title + "` (" + currentSong.url + ")", ephemeral:false});
+            
+            
+            return;
+        }else{
+            await interaction.reply({content:"Searched: `" + arg1 + "`\nPlaying:\n\n`" + currentSong.title + "` (" +  currentSong.url + ")", ephemeral:false});
+            
+            playSequence();
+        }
+            
+
+        
+        
+	},
+};
