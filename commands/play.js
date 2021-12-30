@@ -82,7 +82,29 @@ module.exports = {
                 url: videoInfo.video_details.url
             }
             queue.get(interaction.guildId).songs.push(songInfo);
-        }else{
+        }else if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'playlist') {
+            const playlist = await playdl.playlist_info(arg1);
+
+            await playlist.fetch();
+
+            let result = [];
+
+            for (let i = 0; i <= playlist.total_pages; i++) {
+                result.push(playlist.page(i));
+            }
+            for (i = 0; i < result.length; i++){
+                song = {
+                    title: result[i].title,
+                    url: result[i].url
+                }
+                queue.get(interaction.guildId).songs.push(song);
+            }
+            songInfo = {
+                title: playlist.title,
+                url: playlist.url
+            }
+
+        } else{
             const searchResults = await playdl.search(arg1, { limit : 1 });
             if (searchResults.length < 1){
                 await interaction.reply({content:":x: No results found.", ephemeral:false});
