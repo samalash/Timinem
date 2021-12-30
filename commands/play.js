@@ -89,7 +89,7 @@ module.exports = {
 
             let result = [];
 
-            for (let i = 0; i <= playlist.total_pages; i++) {
+            for (i = 1; i <= playlist.total_pages; i++) {
                 result.push(playlist.page(i));
             }
             for (i = 0; i < result.length; i++){
