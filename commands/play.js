@@ -4,7 +4,7 @@ const { SlashCommandBuilder } = require('@discordjs/builders');
 //import queue from './index';
 const { queue } = require('../queueMap.js');
 
-const ytdl = require('ytdl-core');
+//const ytdl = require('ytdl-core');
 const { joinVoiceChannel } = require('@discordjs/voice');
 const { IntegrationApplication } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
