@@ -85,13 +85,14 @@ module.exports = {
         }else if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'playlist') {
             const playlist = await playdl.playlist_info(arg1, { incomplete : true });
 
-            await playlist.fetch();
+            //await playlist.fetch();
 
-            const playlistSongs = [];
-
+            const playlistSongs = await playlist.all_videos();
+/*
             for (i = 1; i <= playlist.total_pages; i++) {
                 playlistSongs.push(playlist.page(i));
             }
+            */
             for (i = 0; i < playlistSongs.length; i++){
                 song = {
                     title: playlistSongs[i].title,
