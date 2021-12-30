@@ -87,7 +87,7 @@ module.exports = {
 
             await playlist.fetch();
 
-            playlistSongs = [];
+            const playlistSongs = [];
 
             for (i = 1; i <= playlist.total_pages; i++) {
                 playlistSongs.push(playlist.page(i));
