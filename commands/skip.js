@@ -11,7 +11,7 @@ module.exports = {
 
         if (!queue.get(interaction.guildId)){
             await interaction.reply({content:':x: I must be in a voice channel to use this command.', ephemeral:false});
-        }else if((memberVoiceChannel && queue.get(interaction.guildId).voiceChannel.id != memberVoiceChannel.id) || !memberVoiceChannel){
+        }else if((memberVoiceChannel && (queue.get(interaction.guildId).voiceChannel.id != memberVoiceChannel.id)) || !memberVoiceChannel){
             await interaction.reply({content:':x: You must be in my voice channel to use this command.', ephemeral:false});
         } else{
             const { player } = require('./play.js');

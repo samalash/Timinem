@@ -72,6 +72,7 @@ module.exports = {
                 adapterCreator: voiceChannel.guild.voiceAdapterCreator,
             });
             queue.get(interaction.guildId).connection = connection;
+            queue.get(interaction.guildId).voiceChannel = interaction.member.voice.channel;
         }
         
         if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video'){
