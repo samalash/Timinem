@@ -87,15 +87,15 @@ module.exports = {
 
             await playlist.fetch();
 
-            let result = [];
+            playlistSongs = [];
 
             for (i = 1; i <= playlist.total_pages; i++) {
-                result.push(playlist.page(i));
+                playlistSongs.push(playlist.page(i));
             }
-            for (i = 0; i < result.length; i++){
+            for (i = 0; i < playlistSongs.length; i++){
                 song = {
-                    title: result[i].title,
-                    url: result[i].url
+                    title: playlistSongs[i].title,
+                    url: playlistSongs[i].url
                 }
                 queue.get(interaction.guildId).songs.push(song);
             }
