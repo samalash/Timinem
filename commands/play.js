@@ -74,7 +74,7 @@ module.exports = {
             queue.get(interaction.guildId).connection = connection;
         }
         
-        if(playdl.yt_validate(arg1) === 'video'){
+        if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video'){
             var videoInfo = await playdl.video_basic_info(arg1);
             var songInfo = {
                 title: videoInfo.video_details.title,
