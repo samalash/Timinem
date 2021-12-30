@@ -83,7 +83,7 @@ module.exports = {
             }
             queue.get(interaction.guildId).songs.push(songInfo);
         }else if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'playlist') {
-            const playlist = await playdl.playlist_info(arg1);
+            const playlist = await playdl.playlist_info(arg1, { incomplete : true });
 
             await playlist.fetch();
 
