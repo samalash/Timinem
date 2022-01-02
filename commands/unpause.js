@@ -18,7 +18,7 @@ module.exports = {
             
             queue.get(interaction.guildId).playing = true;
             player.unpause();
-            await interaction.reply({content:':white_check_mark: Player unpaused.', ephemeral:false});
+            await interaction.reply({content:':arrow_forward: Player unpaused.', ephemeral:false});
             
         }
 		

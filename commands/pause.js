@@ -18,11 +18,11 @@ module.exports = {
             if (queue.get(interaction.guildId).playing == true){
                 queue.get(interaction.guildId).playing = false;
                 player.pause();
-                await interaction.reply({content:':white_check_mark: Player paused.', ephemeral:false});
+                await interaction.reply({content:':pause_button: Player paused.', ephemeral:false});
             }else{
                 queue.get(interaction.guildId).playing = true;
                 player.unpause();
-                await interaction.reply({content:':white_check_mark: Player unpaused.', ephemeral:false});
+                await interaction.reply({content:':arrow_forward: Player unpaused.', ephemeral:false});
             }
             
         

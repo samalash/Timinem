@@ -3,8 +3,8 @@ const { SlashCommandBuilder } = require('@discordjs/builders');
 //import queueStuff from './index';
 //import queue from './index';
 const { queue } = require('../queueMap.js');
+const wait = require('util').promisify(setTimeout);
 
-//const ytdl = require('ytdl-core');
 const { joinVoiceChannel } = require('@discordjs/voice');
 const { IntegrationApplication } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
@@ -24,7 +24,11 @@ module.exports = {
 
         console.log("Play command used: " + arg1);
         
-        
+        if (interaction.user.id == 000000000000000000){
+            await interaction.reply({content:"yo", ephemeral:false});
+            await wait(5000);
+            await interaction.editReply({content:"wait function!", ephemeral:false});
+        }
         // IF USER IS NOT IN VOICE CHANNEL
         if(!voiceChannel){
             await interaction.reply({content:"Please join a voice channel before playing.", ephemeral:false});
@@ -47,9 +51,8 @@ module.exports = {
                 connection: null,
                 songs: [],
                 volume: 5,
-                playing: true,
-                queueLoop: false,
-                songLoop: false,
+                playing: false,
+                loop = false,
             }
             queue.set(interaction.guildId, queueDetails);
             // serverQueue = function() { return queue.get(interaction.guildId); }
@@ -108,7 +111,7 @@ module.exports = {
         } else{
             const searchResults = await playdl.search(arg1, { limit : 1 });
             if (searchResults.length < 1){
-                await interaction.reply({content:":x: No results found.", ephemeral:false});
+                await interaction.reply({content:":x: No results found. Try a different search term.", ephemeral:false});
                 return;
             }
             songInfo = {
@@ -138,6 +141,7 @@ module.exports = {
 
             connection.subscribe(player);
             player.play(resource);
+            queue.get(interaction.guildId).playing = true;
             console.log("Playing " + currentSong.title);
         }
         if(newQueue){
@@ -152,21 +156,21 @@ module.exports = {
                 
                 
                 player.on(AudioPlayerStatus.Idle, () => {
-                    if(!queue.get(interaction.guildId).queueLoop && !queue.get(interaction.guildId).songLoop){
+                    if(queue.get(interaction.guildId).loop == "off"){
                         queue.get(interaction.guildId).songs.shift();
                         if (queue.get(interaction.guildId).songs.length > 0){
                             playSequence();
                             
                         }else{
-                            queue.get(interaction.guildId).playing = true;
+                            queue.get(interaction.guildId).playing = false;
                             return;
                         }
                         
-                    }else if(queue.get(interaction.guildId).queueLoop){
+                    }else if(queue.get(interaction.guildId).loop == "queue"){
                         queue.get(interaction.guildId).songs.push(queue.get(interaction.guildId).songs.shift());
                         playSequence();
                         console.log("qloop???");
-                    }else if(queue.get(interaction.guildId).songLoop){
+                    }else if(queue.get(interaction.guildId).loop == "song"){
                         playSequence();
                         console.log("sloop???");
                     }

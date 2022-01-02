@@ -21,11 +21,11 @@ module.exports = {
             if (queue.get(interaction.guildId).songs.length < 1){
                 await interaction.reply({content:':x: There are no songs to skip.', ephemeral:false});
             } else{
-                if (queue.get(interaction.guildId).queueLoop){
+                if (queue.get(interaction.guildId).loop == "queue"){
                     queue.get(interaction.guildId).songs.push(queue.get(interaction.guildId).songs[0]);
                 }
                 player.stop();
-                await interaction.reply({content:':white_check_mark: Song skipped.', ephemeral:false});
+                await interaction.reply({content:':track_next: Song skipped.', ephemeral:false});
             }
             
             
