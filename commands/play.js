@@ -52,7 +52,7 @@ module.exports = {
                 songs: [],
                 volume: 5,
                 playing: false,
-                loop = "off",
+                loop: "off",
             }
             queue.set(interaction.guildId, queueDetails);
             // serverQueue = function() { return queue.get(interaction.guildId); }
