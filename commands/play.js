@@ -21,14 +21,18 @@ module.exports = {
         const voiceChannel = interaction.member.voice.channel;
         var newQueue = false;
 
+        // WAIT FUNCTION
+        // WAIT FUNCTION
+        // WAIT FUNCTION
+        // WAIT FUNCTION
+        // WAIT FUNCTION
+        // WAIT FUNCTION
+        // WAIT FUNCTION \/
+        // await wait(5000);
 
         console.log("Play command used: " + arg1);
         
-        if (interaction.user.id == 000000000000000000){
-            await interaction.reply({content:"yo", ephemeral:false});
-            await wait(5000);
-            await interaction.editReply({content:"wait function!", ephemeral:false});
-        }
+        
         // IF USER IS NOT IN VOICE CHANNEL
         if(!voiceChannel){
             await interaction.reply({content:"Please join a voice channel before playing.", ephemeral:false});
