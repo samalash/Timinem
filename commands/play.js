@@ -21,6 +21,9 @@ module.exports = {
         const voiceChannel = interaction.member.voice.channel;
         var newQueue = false;
 
+        function serverQueue() {
+            return queue.get(interaction.guildId);
+        }
         // WAIT FUNCTION
         // WAIT FUNCTION
         // WAIT FUNCTION
@@ -39,15 +42,15 @@ module.exports = {
             return;
         }
 
-        // IF NO SONG ARGUMENT AND BOT NOT IN CHANNEL (only activates if arg1 not required)
-        if (!arg1 && !serverQueue){
+        // IF NO SONG ARGUMENT AND BOT NOT IN CHANNEL (only activates if arg1 not required, since arg1 can only be empty if not required)
+        if (!arg1 && !serverQueue()){
             await interaction.reply({content:"You need to specify a song for the bot to join.", ephemeral:false});
             return;
         }
         
         
-        
-        if (!queue.get(interaction.guildId)){
+        // CREATE QUEUE
+        if (!serverQueue()){
             newQueue = true;
             const queueDetails = {
                 textChannel: interaction.channel,
@@ -63,57 +66,61 @@ module.exports = {
             
             
             
-            
+            // JOIN VOICE CHANNEL
             const connection = joinVoiceChannel({
                 channelId: voiceChannel.id,
                 guildId: voiceChannel.guild.id,
                 adapterCreator: voiceChannel.guild.voiceAdapterCreator,
             });
-            queue.get(interaction.guildId).connection = connection;
+            serverQueue().connection = connection;
 
         }
-        if (voiceChannel.id != queue.get(interaction.guildId).connection.channelId){
+        // ALLOWS BOT TO BE PULLED TO DIFFERENT CHANNEL
+        if (voiceChannel.id != serverQueue().connection.channelId){
             const connection = joinVoiceChannel({
                 channelId: voiceChannel.id,
                 guildId: voiceChannel.guild.id,
                 adapterCreator: voiceChannel.guild.voiceAdapterCreator,
             });
-            queue.get(interaction.guildId).connection = connection;
-            queue.get(interaction.guildId).voiceChannel = interaction.member.voice.channel;
+            serverQueue().connection = connection;
+            serverQueue().voiceChannel = interaction.member.voice.channel;
         }
         
+        // IF LINK
         if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video'){
             var videoInfo = await playdl.video_basic_info(arg1);
             songInfo = {
                 title: videoInfo.video_details.title,
                 url: videoInfo.video_details.url
             }
-            queue.get(interaction.guildId).songs.push(songInfo);
+            serverQueue().songs.push(songInfo);
+        // IF PLAYLIST
         }else if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'playlist') {
             const playlist = await playdl.playlist_info(arg1, { incomplete : true });
 
-            //await playlist.fetch();
+            
 
             const playlistSongs = await playlist.all_videos();
-/*
-            for (i = 1; i <= playlist.total_pages; i++) {
-                playlistSongs.push(playlist.page(i));
-            }
-            */
+
+            // ADD EACH SONG TO PLAYLIST
             for (i = 0; i < playlistSongs.length; i++){
                 song = {
                     title: playlistSongs[i].title,
                     url: playlistSongs[i].url
                 }
-                queue.get(interaction.guildId).songs.push(song);
+                serverQueue().songs.push(song);
             }
             songInfo = {
                 title: playlist.title,
                 url: playlist.url
             }
 
+
+        // ELSE (SEARCH TERM)
         } else{
             const searchResults = await playdl.search(arg1, { limit : 1 });
+
+            // IF NO RESULTS FOUND
             if (searchResults.length < 1){
                 await interaction.reply({content:":x: No results found. Try a different search term.", ephemeral:false});
                 return;
@@ -122,7 +129,7 @@ module.exports = {
                 title: searchResults[0].title,
                 url: searchResults[0].url
             }
-            queue.get(interaction.guildId).songs.push(songInfo);
+            serverQueue().songs.push(songInfo);
         }
         
         var currentSong = {
@@ -131,28 +138,30 @@ module.exports = {
         }
         
 
-        const connection = queue.get(interaction.guildId).connection;
+        const connection = serverQueue().connection;
 
 
         
 
-
+        // PLAYS SONG
         async function playSequence(){
             player = createAudioPlayer();
             module.exports = {
                 player,
             }
-            
-            currentSong = queue.get(interaction.guildId).songs[0];
+
+            currentSong = serverQueue().songs[0];
             let stream = await playdl.stream(currentSong.url);
             const resource = createAudioResource(stream.stream, {inputType: StreamType.Arbitrary, inlineVolume: true});
             resource.volume.setVolume(1);
 
             connection.subscribe(player);
             player.play(resource);
-            queue.get(interaction.guildId).playing = true;
+            serverQueue().playing = true;
             console.log("Playing " + currentSong.title);
         }
+
+        // IF NOT IN VOICE CHANNEL
         if(newQueue){
             await interaction.reply({content:"Searched: `" + arg1 + "`\nPlaying:\n\n`" + currentSong.title + "` (" +  currentSong.url + ")", ephemeral:false});
             
@@ -160,23 +169,26 @@ module.exports = {
                 playSequence();
                 
                 
-                
+                // WHEN SONG STOPS PLAYING
                 player.on(AudioPlayerStatus.Idle, () => {
-                    if(queue.get(interaction.guildId).loop == "off"){
-                        queue.get(interaction.guildId).songs.shift();
-                        if (queue.get(interaction.guildId).songs.length > 0){
+                    // IF LOOP IS OFF, PLAY NEXT SONG
+                    if(serverQueue().loop == "off"){
+                        serverQueue().songs.shift();
+                        if (serverQueue().songs.length > 0){
                             playSequence();
-                            
+                        
+                        // IF QUEUE EMPTY, SET PLAYING TO FALSE AND END SCRIPT
                         }else{
-                            queue.get(interaction.guildId).playing = false;
+                            serverQueue().playing = false;
                             return;
                         }
-                        
-                    }else if(queue.get(interaction.guildId).loop == "queue"){
-                        queue.get(interaction.guildId).songs.push(queue.get(interaction.guildId).songs.shift());
+                    // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
+                    }else if(serverQueue().loop == "queue"){
+                        serverQueue().songs.push(serverQueue().songs.shift());
                         playSequence();
                         console.log("qloop???");
-                    }else if(queue.get(interaction.guildId).loop == "song"){
+                    // IF LOOP IS ON 'SONG' MODE, REPLAY CURRENT SONG
+                    }else if(serverQueue().loop == "song"){
                         playSequence();
                         console.log("sloop???");
                     }
@@ -184,12 +196,15 @@ module.exports = {
                 });
                 
                 
-            
-        }else if(queue.get(interaction.guildId).songs.length > 1){
+        
+        // IF IN VOICE CHANNEL WITH SONGS IN QUEUE
+        }else if(serverQueue().songs.length > 1){
             await interaction.reply({content: "Searched: `" + arg1 + "`\nAdded to queue:\n\n`" + currentSong.title + "` (" + currentSong.url + ")", ephemeral:false});
             
             
             return;
+
+        // IF IN VOICE CHANNEL WITH EMPTY QUEUE
         }else{
             await interaction.reply({content:"Searched: `" + arg1 + "`\nPlaying:\n\n`" + currentSong.title + "` (" +  currentSong.url + ")", ephemeral:false});
             

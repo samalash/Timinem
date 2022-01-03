@@ -1,5 +1,3 @@
-console.log(process.version);
-
 const fs = require('fs');
 const { Client, Collection, Intents } = require('discord.js');
 // const { clientId, guildId, token } = require('./config.json');
