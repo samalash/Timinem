@@ -138,11 +138,9 @@ module.exports = {
 
 
         async function playSequence(){
-            if (!player){
-                player = createAudioPlayer();
-                module.exports = {
-                    player,
-                }
+            player = createAudioPlayer();
+            module.exports = {
+                player,
             }
             
             currentSong = queue.get(interaction.guildId).songs[0];
