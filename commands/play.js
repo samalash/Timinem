@@ -138,6 +138,13 @@ module.exports = {
 
 
         async function playSequence(){
+            if (!player){
+                player = createAudioPlayer();
+                module.exports = {
+                    player,
+                }
+            }
+            
             currentSong = queue.get(interaction.guildId).songs[0];
             let stream = await playdl.stream(currentSong.url);
             const resource = createAudioResource(stream.stream, {inputType: StreamType.Arbitrary, inlineVolume: true});
@@ -151,10 +158,7 @@ module.exports = {
         if(newQueue){
             await interaction.reply({content:"Searched: `" + arg1 + "`\nPlaying:\n\n`" + currentSong.title + "` (" +  currentSong.url + ")", ephemeral:false});
             
-                player = createAudioPlayer();
-                module.exports = {
-                    player,
-                }
+                
                 playSequence();
                 
                 
