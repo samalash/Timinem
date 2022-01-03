@@ -17,12 +17,12 @@ module.exports = {
             await interaction.reply({content:":x: You must be in my voice channel to use this command.", ephemeral:false});
             return;
         }
-        */
+        
         if (!interaction.guild.members.fetch(000000000000000000).voice.channel){
             await interaction.reply({content:":x: I'm not in a voice channel.", ephemeral:false});
             return;
         }
-
+        */
 
         if (queue.get(interaction.guildId)){
             queue.get(interaction.guildId).connection.destroy();
