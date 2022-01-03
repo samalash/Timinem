@@ -28,7 +28,7 @@ module.exports = {
         // WAIT FUNCTION
         // WAIT FUNCTION
         // WAIT FUNCTION \/
-        // await wait(5000);
+        // await wait(5000); milliseconds
 
         console.log("Play command used: " + arg1);
         
@@ -84,7 +84,7 @@ module.exports = {
         
         if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video'){
             var videoInfo = await playdl.video_basic_info(arg1);
-            var songInfo = {
+            songInfo = {
                 title: videoInfo.video_details.title,
                 url: videoInfo.video_details.url
             }

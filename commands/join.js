@@ -1,0 +1,43 @@
+const { SlashCommandBuilder } = require('@discordjs/builders');
+const { queue } = require('../queueMap.js');
+
+module.exports = {
+	data: new SlashCommandBuilder()
+		.setName('join')
+		.setDescription('Joins the voice channel.'),
+	async execute(interaction) {
+
+        const memberVoiceChannel = interaction.member.voice.channel;
+
+        if(!memberVoiceChannel){
+            await interaction.reply({content:"Please join a voice channel before using this command.", ephemeral:false});
+            return;
+        }
+
+        if (!queue.get(interaction.guildId)){
+            const queueDetails = {
+                textChannel: interaction.channel,
+                voiceChannel: memberVoiceChannel,
+                connection: null,
+                songs: [],
+                volume: 5,
+                playing: false,
+                loop: "off",
+            }
+            queue.set(interaction.guildId, queueDetails);
+            await interaction.reply({content:'Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
+        }else{
+            await interaction.reply({content:'Switching to **' + memberVoiceChannel.name + "**.", ephemeral:false});
+        }
+            
+        const connection = joinVoiceChannel({
+            channelId: memberVoiceChannel.id,
+            guildId: memberVoiceChannel.guild.id,
+            adapterCreator: memberVoiceChannel.guild.voiceAdapterCreator,
+        });
+        queue.get(interaction.guildId).connection = connection;
+            
+        
+		
+	},
+};
