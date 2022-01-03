@@ -10,7 +10,6 @@ const client = new Client({ intents: myIntents });
 
 
 
-
 client.commands = new Collection();
 const commandFiles = fs.readdirSync('./commands').filter(file => file.endsWith('.js'));
 

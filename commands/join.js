@@ -12,7 +12,7 @@ module.exports = {
         const memberVoiceChannel = interaction.member.voice.channel;
 
         if(!memberVoiceChannel){
-            await interaction.reply({content:"Please join a voice channel before using this command.", ephemeral:false});
+            await interaction.reply({content:":x: Please join a voice channel before using this command.", ephemeral:false});
             return;
         }
 
@@ -30,6 +30,7 @@ module.exports = {
             await interaction.reply({content:'Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
         }else{
             await interaction.reply({content:'Switching to **' + memberVoiceChannel.name + "**.", ephemeral:false});
+            queue.get(interaction.guildId).voiceChannel = memberVoiceChannel;
         }
             
         const connection = joinVoiceChannel({

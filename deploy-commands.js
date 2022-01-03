@@ -11,6 +11,7 @@ const commands = [
 	new SlashCommandBuilder().setName('unpause').setDescription('Unpauses the music player.'),
 	new SlashCommandBuilder().setName('skip').setDescription('Skips the current song.'),
 	new SlashCommandBuilder().setName('join').setDescription('Joins the voice channel.'),
+	new SlashCommandBuilder().setName('leave').setDescription('Leaves the voice channel.'),
 ]
 	.map(command => command.toJSON());
  
