@@ -8,7 +8,7 @@ module.exports = {
 		.setName('leave')
 		.setDescription('Leaves the voice channel.'),
 	async execute(interaction) {
-
+        function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
 
 
@@ -24,12 +24,12 @@ module.exports = {
         }
         */
 
-        if (queue.get(interaction.guildId)){
-            queue.get(interaction.guildId).connection.destroy();
+        if (serverQueue()){
+            serverQueue().connection.destroy();
             queue.delete(interaction.guildId);
         }
         
-        await interaction.reply({content:'Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
+        await interaction.reply({content:'Leaving **' + memberVoiceChannel.name + "**.", ephemeral:false});
             
         
             

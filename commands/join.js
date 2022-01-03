@@ -8,7 +8,7 @@ module.exports = {
 		.setName('join')
 		.setDescription('Joins the voice channel.'),
 	async execute(interaction) {
-
+        function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
 
         if(!memberVoiceChannel){
@@ -16,7 +16,7 @@ module.exports = {
             return;
         }
 
-        if (!queue.get(interaction.guildId)){
+        if (!serverQueue()){
             const queueDetails = {
                 textChannel: interaction.channel,
                 voiceChannel: memberVoiceChannel,
@@ -30,7 +30,7 @@ module.exports = {
             await interaction.reply({content:'Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
         }else{
             await interaction.reply({content:'Switching to **' + memberVoiceChannel.name + "**.", ephemeral:false});
-            queue.get(interaction.guildId).voiceChannel = memberVoiceChannel;
+            serverQueue().voiceChannel = memberVoiceChannel;
         }
             
         const connection = joinVoiceChannel({
@@ -38,7 +38,7 @@ module.exports = {
             guildId: memberVoiceChannel.guild.id,
             adapterCreator: memberVoiceChannel.guild.voiceAdapterCreator,
         });
-        queue.get(interaction.guildId).connection = connection;
+        serverQueue().connection = connection;
             
         
 		

@@ -16,14 +16,11 @@ module.exports = {
 		.setDescription('Plays a song.')
         .addStringOption(option => option.setName('song').setDescription('Enter the song name').setRequired(true)),
 	async execute(interaction) {
-        //serverQueue = queue.get(interaction.guildId);
         const arg1 = interaction.options.getString("song");
         const voiceChannel = interaction.member.voice.channel;
         var newQueue = false;
 
-        function serverQueue() {
-            return queue.get(interaction.guildId);
-        }
+        function serverQueue() { return queue.get(interaction.guildId); }
         // WAIT FUNCTION
         // WAIT FUNCTION
         // WAIT FUNCTION
@@ -62,7 +59,6 @@ module.exports = {
                 loop: "off",
             }
             queue.set(interaction.guildId, queueDetails);
-            // serverQueue = function() { return queue.get(interaction.guildId); }
             
             
             
