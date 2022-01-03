@@ -1,5 +1,7 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
+const { joinVoiceChannel } = require('@discordjs/voice');
+
 
 module.exports = {
 	data: new SlashCommandBuilder()
