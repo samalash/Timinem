@@ -20,7 +20,7 @@ module.exports = {
 
         // REMOVE ALL SONGS AFTER INDEX 0
         } else{
-            serverQueue.songs.splice(1, serverQueue().songs.length);
+            serverQueue().songs.splice(1, serverQueue().songs.length);
         
         }
 		
