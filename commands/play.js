@@ -195,7 +195,7 @@ module.exports = {
         
         // IF IN VOICE CHANNEL WITH SONGS IN QUEUE
         }else if(serverQueue().songs.length > 1){
-            await interaction.reply({content: "Searched: `" + arg1 + "`\nAdded to queue:\n\n`" + currentSong.title + "` (" + currentSong.url + ")", ephemeral:false});
+            await interaction.reply({content: "Searched: `" + arg1 + "`\nAdded to queue:\n\n`" + currentSong.title + "` (" + currentSong.url + ")\n\nPosition **" + serverQueue().songs.length + "** in queue.", ephemeral:false});
             
             
             return;
