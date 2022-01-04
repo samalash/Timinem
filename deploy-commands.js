@@ -13,6 +13,7 @@ const commands = [
 	new SlashCommandBuilder().setName('join').setDescription('Joins the voice channel.'),
 	new SlashCommandBuilder().setName('leave').setDescription('Leaves the voice channel.'),
 	new SlashCommandBuilder().setName('clear').setDescription('Clears the queue.'),
+	new SlashCommandBuilder().setName('stop').setDescription('Stops the current song and clears queue.'),
 ]
 	.map(command => command.toJSON());
  

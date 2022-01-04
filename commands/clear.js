@@ -18,10 +18,15 @@ module.exports = {
         }else if((memberVoiceChannel && (serverQueue().voiceChannel.id != memberVoiceChannel.id)) || !memberVoiceChannel){
             await interaction.reply({content:':x: You must be in my voice channel to use this command.', ephemeral:false});
 
+        // IF QUEUE EMPTY
+        }else if(serverQueue().songs.length < 2){
+            await interaction.reply({content:":x: There's nothing in queue to clear.", ephemeral:false});
+
+
         // REMOVE ALL SONGS AFTER INDEX 0
         } else{
             serverQueue().songs.splice(1, serverQueue().songs.length);
-        
+            await interaction.reply({content:":fire: Queue cleared.", ephemeral:false});
         }
 		
 	},
