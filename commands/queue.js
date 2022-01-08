@@ -22,7 +22,7 @@ module.exports = {
     
     
         }else{
-            const exampleEmbed = new MessageEmbed()
+            const queueEmbed = new MessageEmbed()
         .setColor('#0099ff')
         .setTitle('Song Queue')
         .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
@@ -38,7 +38,7 @@ module.exports = {
         .setFooter({ text: 'Some footer text here', iconURL: 'https://i.imgur.com/AfFp7pu.png' });
             }
             
-        
+        interaction.reply({ embeds: [queueEmbed] });
         
 		
 	},
