@@ -41,7 +41,7 @@ module.exports = {
                     queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
                 }else{
                     console.log('here4');
-                    return;
+                    break;
                 }
                 
             }
