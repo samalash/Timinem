@@ -23,32 +23,36 @@ module.exports = {
     
     
         }else{
+            console.log('here1');
             const queueEmbed = new MessageEmbed()
-        .setColor('#0099ff')
-        .setTitle('Song Queue')
-        .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
-        
-        .addFields(
-            { name: '\u200B', value: '\u200B' },
-            { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
-            { name: '\u200B', value: '\u200B' },
-        )
-        for (i = 1; i <= 10; i++){
-            if(serverQueue().songs[i]){
-                queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
-            }else{
-                return;
-            }
+            .setColor('#0099ff')
+            .setTitle('Song Queue')
+            .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
             
-        }
-        
-        queueEmbed.setTimestamp()
-        queueEmbed.setFooter({ text: 'Page ' + '| Loop Mode: ' + serverQueue().loop});
-
-
-        interaction.reply({ embeds: [queueEmbed] });
-
+            .addFields(
+                { name: '\u200B', value: '\u200B' },
+                { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
+                { name: '\u200B', value: '\u200B' },
+            )
+            console.log('here2');
+            for (i = 1; i <= 10; i++){
+                if(serverQueue().songs[i]){
+                    console.log('here3');
+                    queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
+                }else{
+                    console.log('here4');
+                    return;
+                }
+                
             }
+            console.log('here5');
+            queueEmbed.setTimestamp()
+            queueEmbed.setFooter({ text: 'Page ' + '| Loop Mode: ' + serverQueue().loop});
+
+            console.log('here6');
+            interaction.reply({ embeds: [queueEmbed] });
+            console.log('here7');
+        }
             
         
         
