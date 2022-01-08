@@ -35,7 +35,7 @@ module.exports = {
         )
         for (i = 1; i <= 10; i++){
             if(serverQueue().songs[i]){
-                queueEmbed.addField('', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
+                queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
             }else{
                 return;
             }
