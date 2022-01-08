@@ -14,6 +14,7 @@ const commands = [
 	new SlashCommandBuilder().setName('leave').setDescription('Leaves the voice channel.'),
 	new SlashCommandBuilder().setName('clear').setDescription('Clears the queue.'),
 	new SlashCommandBuilder().setName('stop').setDescription('Stops the current song and clears queue.'),
+	new SlashCommandBuilder().setName('queue').setDescription('Displays the song queue.'),
 ]
 	.map(command => command.toJSON());
  
