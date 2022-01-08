@@ -11,6 +11,7 @@ module.exports = {
         function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
 
+        const userIcon = interaction.user.avatarURL();
         const serverIcon = interaction.guild.iconURL();
 
         if (!serverQueue()){
@@ -26,16 +27,23 @@ module.exports = {
         .setColor('#0099ff')
         .setTitle('Song Queue')
         .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
+        
         .addFields(
-            { name: 'Regular field title', value: 'Some value here' },
             { name: '\u200B', value: '\u200B' },
-            { name: 'Inline field title', value: 'Some value here', inline: true },
-            { name: 'Inline field title', value: 'Some value here', inline: true },
+            { name: 'Now playing:', value: "[" + serverQueue.songs[0].title + "](" + serverQueue.songs[0].url + "), requested by " + serverQueue.songs[0].member.name },
+            { name: '\u200B', value: '\u200B' },
         )
-        .addField('Inline field title', 'Some value here', true)
-        .setImage('https://i.imgur.com/AfFp7pu.png')
-        .setTimestamp()
-        .setFooter({ text: 'Some footer text here', iconURL: 'https://i.imgur.com/AfFp7pu.png' });
+        for (i = 1; i <= 10; i++){
+            if(serverQueue.songs[i]){
+                queueEmbed.addField('', i + ": [" + serverQueue.songs[i].title + "](" + serverQueue.songs[i].url + "), requested by " + serverQueue.songs[i].member.name);
+            }else{
+                return;
+            }
+            
+        }
+        
+        queueEmbed.setTimestamp()
+        queueEmbed.setFooter({ text: 'Page ' + '| Loop Mode: ' + serverQueue.loop});
 
 
         interaction.reply({ embeds: [queueEmbed] });

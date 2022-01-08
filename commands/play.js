@@ -87,7 +87,10 @@ module.exports = {
             var videoInfo = await playdl.video_basic_info(arg1);
             songInfo = {
                 title: videoInfo.video_details.title,
-                url: videoInfo.video_details.url
+                url: videoInfo.video_details.url,
+                durationSec: videoInfo.video_details.durationInSec,
+                durationRaw: videoInfo.video_details.durationRaw,
+                member: interaction.member,
             }
             serverQueue().songs.push(songInfo);
         // IF PLAYLIST
@@ -102,13 +105,15 @@ module.exports = {
             for (i = 0; i < playlistSongs.length; i++){
                 song = {
                     title: playlistSongs[i].title,
-                    url: playlistSongs[i].url
+                    url: playlistSongs[i].url,
+                    member: interaction.member,
                 }
                 serverQueue().songs.push(song);
             }
             songInfo = {
                 title: playlist.title,
-                url: playlist.url
+                url: playlist.url,
+                member: interaction.member,
             }
 
 
@@ -123,7 +128,8 @@ module.exports = {
             }
             songInfo = {
                 title: searchResults[0].title,
-                url: searchResults[0].url
+                url: searchResults[0].url,
+                member: interaction.member,
             }
             serverQueue().songs.push(songInfo);
         }
@@ -131,6 +137,7 @@ module.exports = {
         var currentSong = {
             title: songInfo.title,
             url: songInfo.url,
+            member: songInfo.member,
         }
         
 
