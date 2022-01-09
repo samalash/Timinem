@@ -90,7 +90,7 @@ module.exports = {
                 url: videoInfo.video_details.url,
                 durationSec: videoInfo.video_details.durationInSec,
                 durationRaw: videoInfo.video_details.durationRaw,
-                member: interaction.member,
+                member: interaction.user,
             }
             serverQueue().songs.push(songInfo);
         // IF PLAYLIST
@@ -106,14 +106,14 @@ module.exports = {
                 song = {
                     title: playlistSongs[i].title,
                     url: playlistSongs[i].url,
-                    member: interaction.member,
+                    member: interaction.user,
                 }
                 serverQueue().songs.push(song);
             }
             songInfo = {
                 title: playlist.title,
                 url: playlist.url,
-                member: interaction.member,
+                member: interaction.user,
             }
 
 
@@ -129,7 +129,7 @@ module.exports = {
             songInfo = {
                 title: searchResults[0].title,
                 url: searchResults[0].url,
-                member: interaction.member,
+                member: interaction.user,
             }
             serverQueue().songs.push(songInfo);
         }

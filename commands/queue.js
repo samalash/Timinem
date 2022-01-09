@@ -11,8 +11,7 @@ module.exports = {
         function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
 
-        const userIcon = interaction.user.avatarURL();
-        const serverIcon = interaction.guild.iconURL();
+        
 
         if (!serverQueue()){
             await interaction.reply({content:':x: I must be in a voice channel to use this command.', ephemeral:false});
@@ -23,35 +22,41 @@ module.exports = {
     
     
         }else{
-            console.log('here1');
-            const queueEmbed = new MessageEmbed()
-            .setColor('#0099ff')
-            .setTitle('Song Queue')
-            .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
-            
-            .addFields(
-                { name: '\u200B', value: '\u200B' },
-                { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
-                { name: '\u200B', value: '\u200B' },
-            )
-            console.log('here2');
-            for (i = 1; i <= 10; i++){
-                if(serverQueue().songs[i]){
-                    console.log('here3');
-                    queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
-                }else{
-                    console.log('here4');
-                    break;
-                }
-                
+            const songs = serverQueue().songs;
+            if (serverQueue().songs.length % 10 > 1 || serverQueue().songs.length < 10){
+                const pages = 1 + Math.floor(serverQueue().songs.length/10);
+            }else{
+                const pages = Math.floor(serverQueue().songs.length/10);
             }
-            console.log('here5');
-            queueEmbed.setTimestamp()
-            queueEmbed.setFooter({ text: 'Page ' + '| Loop Mode: ' + serverQueue().loop});
+            const curPage = 1;
+            const userIcon = interaction.user.avatarURL();
+            const serverIcon = interaction.guild.iconURL();
 
-            console.log('here6');
-            interaction.reply({ embeds: [queueEmbed] });
-            console.log('here7');
+            function makeEmbed(){
+                const queueEmbed = new MessageEmbed()
+                .setColor('#0099ff')
+                .setTitle('Song Queue')
+                .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
+                
+                .addFields(
+                    { name: '\u200B', value: '\u200B' },
+                    { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
+                    { name: '\u200B', value: '\u200B' },
+                )
+                
+                for (i = 1+(10*(curPage-1)); i <= 10; i++){
+                    if(serverQueue().songs[i]){
+                        queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
+                    }else{
+                        break;
+                    }
+                    
+                }
+                queueEmbed.setTimestamp()
+                queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + '| Loop Mode: ' + serverQueue().loop});
+                return queueEmbed;
+            }
+            interaction.reply({ embeds: [makeEmbed()] });
         }
             
         
