@@ -24,9 +24,9 @@ module.exports = {
         }else{
             const songs = serverQueue().songs;
             if (serverQueue().songs.length % 10 > 1 || serverQueue().songs.length < 10){
-                const pages = 1 + Math.floor(serverQueue().songs.length/10);
+                pages = 1 + Math.floor(serverQueue().songs.length/10);
             }else{
-                const pages = Math.floor(serverQueue().songs.length/10);
+                pages = Math.floor(serverQueue().songs.length/10);
             }
             const curPage = 1;
             const userIcon = interaction.user.avatarURL();
