@@ -23,10 +23,12 @@ module.exports = {
     
         }else{
             const songs = serverQueue().songs;
-            if (serverQueue().songs.length % 10 > 1 || serverQueue().songs.length < 10){
-                pages = 1 + Math.floor(serverQueue().songs.length/10);
-            }else{
+            if (serverQueue().songs.length <= 11){
+                pages = 1
+            }else if (serverQueue().songs.length % 10 <= 1){
                 pages = Math.floor(serverQueue().songs.length/10);
+            }else{
+                pages = Math.floor(serverQueue().songs.length/10) + 1;
             }
             const curPage = 1;
             const userIcon = interaction.user.avatarURL();
@@ -41,7 +43,6 @@ module.exports = {
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
                     { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
-                    { name: '\u200B', value: '\u200B' },
                 )
                 
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
