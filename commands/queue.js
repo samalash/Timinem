@@ -39,7 +39,7 @@ module.exports = {
                 .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
                 
                 .addFields(
-                    { name: '\u200B', value: '' },
+                    { name: '\u200B', value: '\u200B' },
                     { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
                     { name: '\u200B', value: '\u200B' },
                 )
