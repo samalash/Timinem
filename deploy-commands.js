@@ -15,6 +15,7 @@ const commands = [
 	new SlashCommandBuilder().setName('clear').setDescription('Clears the queue.'),
 	new SlashCommandBuilder().setName('stop').setDescription('Stops the current song and clears queue.'),
 	new SlashCommandBuilder().setName('queue').setDescription('Displays the song queue.'),
+	new SlashCommandBuilder().setName('loop').setDescription('Sets loop mode (song | queue | off).').addStringOption(option => option.setName('mode').setDescription('Choose loop mode.').setRequired(true).addChoice('Song', 'song').addChoice('Queue', 'queue').addChoice('Off', 'off')),
 ]
 	.map(command => command.toJSON());
  
