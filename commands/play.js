@@ -14,7 +14,7 @@ module.exports = {
 	data: new SlashCommandBuilder()
 		.setName('play')
 		.setDescription('Plays a song.')
-        .addStringOption(option => option.setName('song').setDescription('Enter the song name').setRequired(true)),
+        .addStringOption(option => option.setName('song').setDescription('Enter the song name.').setRequired(true)),
 	async execute(interaction) {
         const arg1 = interaction.options.getString("song");
         const voiceChannel = interaction.member.voice.channel;

@@ -12,7 +12,7 @@ module.exports = {
         const memberVoiceChannel = interaction.member.voice.channel;
 
         
-
+        
         if (!serverQueue()){
             await interaction.reply({content:':x: I must be in a voice channel to use this command.', ephemeral:false});
         }else if((memberVoiceChannel && (serverQueue().voiceChannel.id != memberVoiceChannel.id)) || !memberVoiceChannel){
@@ -23,14 +23,16 @@ module.exports = {
     
         }else{
             const songs = serverQueue().songs;
+            console.log(serverQueue().songs.length);
             if (serverQueue().songs.length <= 11){
-                pages = 1
+                pages = 1;
             }else if (serverQueue().songs.length % 10 <= 1){
                 pages = Math.floor(serverQueue().songs.length/10);
             }else{
                 pages = Math.floor(serverQueue().songs.length/10) + 1;
             }
             const curPage = 1;
+            const user = interaction.user;
             const userIcon = interaction.user.avatarURL();
             const serverIcon = interaction.guild.iconURL();
 
@@ -58,6 +60,23 @@ module.exports = {
                 return queueEmbed;
             }
             interaction.reply({ embeds: [makeEmbed()] });
+
+            if (pages > 1){
+                const row = new MessageActionRow()
+                .addComponents(
+                    new MessageButton()
+                        .setCustomId('prev')
+                        .setLabel('<')
+                        .setStyle('PRIMARY')
+                        .setDisabled(true),
+                    new MessageButton()
+                        .setCustomId('next')
+                        .setLabel('>')
+                        .setStyle('PRIMARY'),
+    
+                );
+            }
+            
         }
             
         
