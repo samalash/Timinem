@@ -75,9 +75,12 @@ module.exports = {
                         .setStyle('PRIMARY'),
     
                 );
+                await interaction.reply({ embeds: [makeEmbed()], components: [row], });
+            }else{
+                await interaction.reply({ embeds: [makeEmbed()] });
             }
 
-            await interaction.reply({ embeds: [makeEmbed()], components: [row], });
+            
 
             
             
