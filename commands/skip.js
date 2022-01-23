@@ -21,7 +21,7 @@ module.exports = {
             if (serverQueue().songs.length < 1){
                 await interaction.reply({content:':x: There are no songs to skip.', ephemeral:false});
             } else{
-                if (serverQueue().loop == "queue"){
+                if (serverQueue().loop == "QUEUE"){
                     serverQueue().songs.push(serverQueue().songs[0]);
                 }
                 player.stop();

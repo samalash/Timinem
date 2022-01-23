@@ -59,7 +59,7 @@ module.exports = {
                 queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + ' | Loop Mode: ' + serverQueue().loop});
                 return queueEmbed;
             }
-            interaction.reply({ embeds: [makeEmbed()] });
+
 
             if (pages > 1){
                 const row = new MessageActionRow()
@@ -76,6 +76,10 @@ module.exports = {
     
                 );
             }
+
+            await interaction.reply({ embeds: [makeEmbed()], components: [row], });
+
+            
             
         }
             

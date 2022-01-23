@@ -9,9 +9,9 @@ module.exports = {
             option.setName('mode')
                 .setDescription('Choose loop mode.')
                 .setRequired(true)
-                .addChoice('Song', 'song')
-                .addChoice('Queue', 'queue')
-                .addChoice('Off', 'off')),
+                .addChoice('Song', 'SONG')
+                .addChoice('Queue', 'QUEUE')
+                .addChoice('Off', 'OFF')),
 	async execute(interaction) {
         function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
@@ -25,7 +25,13 @@ module.exports = {
             console.log("Old: " + serverQueue().loop);
             serverQueue().loop = arg1;
             console.log("New: " + serverQueue().loop);
-        
+            if (serverQueue().loop == "SONG"){
+                await interaction.reply({content:':arrows_counterclockwise: Loop mode set to **SONG** mode.', ephemeral:false});
+            }else if (serverQueue().loop == "QUEUE"){
+                await interaction.reply({content:':arrows_clockwise: Loop mode set to **QUEUE** mode.', ephemeral:false});
+            }else{
+                await interaction.reply({content:':arrow_right: Loop mode set to **OFF**', ephemeral:false});
+            }
         }
 		
 	},
