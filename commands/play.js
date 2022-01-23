@@ -182,8 +182,8 @@ module.exports = {
                         
                         // IF QUEUE EMPTY, SET PLAYING TO FALSE AND END SCRIPT
                         }else{
-                            serverQueue().playing = false;
-                            return;
+                            queue.get(interaction.guildId).playing = false;
+                            queue.get(interaction.guildId).songs = [];
                         }
                     // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
                     }else if(serverQueue().loop == "QUEUE"){
@@ -204,7 +204,7 @@ module.exports = {
         
         // IF IN VOICE CHANNEL WITH SONGS IN QUEUE
         }else if(serverQueue().songs.length > 1){
-            await interaction.reply({content: "Searched: `" + arg1 + "`\nAdded to queue:\n\n`" + currentSong.title + "` (" + currentSong.url + ")\n\nPosition **" + serverQueue().songs.length + "** in queue.", ephemeral:false});
+            await interaction.reply({content: "Searched: `" + arg1 + "`\nAdded to queue:\n\n`" + currentSong.title + "` (" + currentSong.url + ")\n\nPosition **" + (serverQueue().songs.length - 1) + "** in queue.", ephemeral:false});
             
             
             return;
