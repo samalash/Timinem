@@ -56,7 +56,7 @@ module.exports = {
                 songs: [],
                 volume: 5,
                 playing: false,
-                loop: "OFF",
+                loop: "off",
             }
             queue.set(interaction.guildId, queueDetails);
             
@@ -174,8 +174,21 @@ module.exports = {
                 
                 // WHEN SONG STOPS PLAYING
                 player.on(AudioPlayerStatus.Idle, () => {
+                    
+                    // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
+                    if(queue.get(interaction.guildId).loop == "queue"){
+                        queue.get(interaction.guildId).songs.push(serverQueue().songs.shift());
+                        console.log("qloop???");
+                        playSequence();
+                        
+                    // IF LOOP IS ON 'SONG' MODE, REPLAY CURRENT SONG
+                    }else if(queue.get(interaction.guildId).loop == "song"){
+                        console.log("sloop???");
+                        playSequence();
+                        
+                    
                     // IF LOOP IS OFF, PLAY NEXT SONG
-                    if(serverQueue().loop == "off"){
+                    }else{
                         queue.get(interaction.guildId).songs.shift();
                         if (serverQueue().songs.length > 0){
                             playSequence();
@@ -185,19 +198,7 @@ module.exports = {
                             queue.get(interaction.guildId).playing = false;
                             queue.get(interaction.guildId).songs = [];
                         }
-                    // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
-                    }else if(serverQueue().loop == "queue"){
-                        queue.get(interaction.guildId).songs.push(serverQueue().songs.shift());
-                        console.log("qloop???");
-                        playSequence();
-                        
-                    // IF LOOP IS ON 'SONG' MODE, REPLAY CURRENT SONG
-                    }else if(serverQueue().loop == "song"){
-                        console.log("sloop???");
-                        playSequence();
-                        
                     }
-
                 });
                 
                 
