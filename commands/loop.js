@@ -9,9 +9,9 @@ module.exports = {
             option.setName('mode')
                 .setDescription('Choose loop mode.')
                 .setRequired(true)
-                .addChoice('Song', 'SONG')
-                .addChoice('Queue', 'QUEUE')
-                .addChoice('Off', 'OFF')),
+                .addChoice('SONG', 'SONG')
+                .addChoice('QUEUE', 'QUEUE')
+                .addChoice('OFF', 'OFF')),
 	async execute(interaction) {
         function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
@@ -22,12 +22,13 @@ module.exports = {
         }else if((memberVoiceChannel && (serverQueue().voiceChannel.id != memberVoiceChannel.id)) || !memberVoiceChannel){
             await interaction.reply({content:':x: You must be in my voice channel to use this command.', ephemeral:false});
         } else{
+            console.log("LOOP COMMAND USED: " + arg1);
             console.log("Old: " + serverQueue().loop);
-            serverQueue().loop = arg1;
+            queue.get(interaction.guildId).loop = arg1;
             console.log("New: " + serverQueue().loop);
-            if (serverQueue().loop == "SONG"){
+            if (queue.get(interaction.guildId).loop == "SONG"){
                 await interaction.reply({content:':arrows_counterclockwise: Loop mode set to **SONG** mode.', ephemeral:false});
-            }else if (serverQueue().loop == "QUEUE"){
+            }else if (queue.get(interaction.guildId).loop == "QUEUE"){
                 await interaction.reply({content:':arrows_clockwise: Loop mode set to **QUEUE** mode.', ephemeral:false});
             }else{
                 await interaction.reply({content:':arrow_right: Loop mode set to **OFF**', ephemeral:false});
