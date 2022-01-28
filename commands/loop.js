@@ -26,9 +26,9 @@ module.exports = {
             console.log("Old: " + serverQueue().loop);
             queue.get(interaction.guildId).loop = arg1;
             console.log("New: " + serverQueue().loop);
-            if (queue.get(interaction.guildId).loop == "SONG"){
+            if (queue.get(interaction.guildId).loop == "song"){
                 await interaction.reply({content:':arrows_counterclockwise: Loop mode set to **SONG** mode.', ephemeral:false});
-            }else if (queue.get(interaction.guildId).loop == "QUEUE"){
+            }else if (queue.get(interaction.guildId).loop == "queue"){
                 await interaction.reply({content:':arrows_clockwise: Loop mode set to **QUEUE** mode.', ephemeral:false});
             }else{
                 await interaction.reply({content:':arrow_right: Loop mode set to **OFF**', ephemeral:false});

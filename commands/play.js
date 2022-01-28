@@ -175,7 +175,7 @@ module.exports = {
                 // WHEN SONG STOPS PLAYING
                 player.on(AudioPlayerStatus.Idle, () => {
                     // IF LOOP IS OFF, PLAY NEXT SONG
-                    if(serverQueue().loop == "OFF"){
+                    if(serverQueue().loop == "off"){
                         queue.get(interaction.guildId).songs.shift();
                         if (serverQueue().songs.length > 0){
                             playSequence();
@@ -186,13 +186,13 @@ module.exports = {
                             queue.get(interaction.guildId).songs = [];
                         }
                     // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
-                    }else if(serverQueue().loop == "QUEUE"){
+                    }else if(serverQueue().loop == "queue"){
                         queue.get(interaction.guildId).songs.push(serverQueue().songs.shift());
                         console.log("qloop???");
                         playSequence();
                         
                     // IF LOOP IS ON 'SONG' MODE, REPLAY CURRENT SONG
-                    }else if(serverQueue().loop == "SONG"){
+                    }else if(serverQueue().loop == "song"){
                         console.log("sloop???");
                         playSequence();
                         
