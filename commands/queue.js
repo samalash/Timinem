@@ -93,7 +93,8 @@ module.exports = {
                                     new MessageButton()
                                         .setCustomId('prev')
                                         .setLabel('<')
-                                        .setStyle('PRIMARY'),
+                                        .setStyle('PRIMARY')
+                                        .setDisabled(false),
                                     new MessageButton()
                                         .setCustomId('next')
                                         .setLabel('>')
@@ -125,7 +126,8 @@ module.exports = {
                                     new MessageButton()
                                         .setCustomId('next')
                                         .setLabel('>')
-                                        .setStyle('PRIMARY'),
+                                        .setStyle('PRIMARY')
+                                        .setDisabled(false),
                                 );
 
                             var lowEnd = 10 * (curPage - 1) + 1;
