@@ -81,7 +81,7 @@ module.exports = {
                 await interaction.reply({ embeds: [makeEmbed()], components: [row], });
 
                 // ON BUTTON PRESS, CHANGE PAGES
-                function check(){
+                // function check(){
                     interaction.client.on('interactionCreate', i => {
                         if (!i.isButton()) return;
                         if (i.user.id != user.id) return;
@@ -148,7 +148,7 @@ module.exports = {
                         }
 
                     });
-                }
+                //}
 
                 check();
 
