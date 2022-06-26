@@ -90,7 +90,7 @@ module.exports = {
                             var lowEnd = 10 * (curPage - 1) + 1;
                             var highEnd = 10 * curPage;
 
-                            await i.update({ embeds: [makeEmbed()], components: [row], });
+                            i.update({ embeds: [makeEmbed()], components: [row], });
                         }
 
                     });
