@@ -1,6 +1,11 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 
+const DJS = require('@discordjs/voice');
+function getConnection() { return DJS.getVoiceConnection(000000000000000000); }
+function getPlayer() { getConnection.state.subscription?.player; }
+
+
 module.exports = {
 	data: new SlashCommandBuilder()
 		.setName('skip')
@@ -24,7 +29,7 @@ module.exports = {
                 if (serverQueue().loop == "QUEUE"){
                     serverQueue().songs.push(serverQueue().songs[0]);
                 }
-                player.stop();
+                getPlayer().stop();
                 await interaction.reply({content:':track_next: Song skipped.', ephemeral:false});
             }
             

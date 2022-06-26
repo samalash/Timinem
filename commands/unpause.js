@@ -1,6 +1,11 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 
+const DJS = require('@discordjs/voice');
+function getConnection() { return DJS.getVoiceConnection(000000000000000000); }
+function getPlayer() { getConnection.state.subscription?.player; }
+
+
 module.exports = {
 	data: new SlashCommandBuilder()
 		.setName('unpause')
@@ -17,7 +22,7 @@ module.exports = {
             const { player } = require('./play.js');
             
             serverQueue().playing = true;
-            player.unpause();
+            getPlayer().unpause();
             await interaction.reply({content:':arrow_forward: Player unpaused.', ephemeral:false});
             
         }

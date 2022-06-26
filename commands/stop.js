@@ -1,6 +1,11 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 
+const DJS = require('@discordjs/voice');
+function getConnection() { return DJS.getVoiceConnection(000000000000000000); }
+function getPlayer() { getConnection.state.subscription?.player; }
+
+
 module.exports = {
 	data: new SlashCommandBuilder()
 		.setName('stop')
@@ -20,7 +25,7 @@ module.exports = {
         }else{
             serverQueue().playing = false;
             serverQueue().songs = [];
-            player.stop();
+            getPlayer().stop();
             await interaction.reply({content:':stop_button: Player stopped.', ephemeral:false});
         }
             

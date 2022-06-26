@@ -8,7 +8,8 @@ const wait = require('util').promisify(setTimeout);
 const { joinVoiceChannel } = require('@discordjs/voice');
 
 const DJS = require('@discordjs/voice');
-const connection = DJS.getVoiceConnection(000000000000000000);
+function getConnection() { return DJS.getVoiceConnection(000000000000000000); }
+function getPlayer() { getConnection.state.subscription?.player; }
 
 const { IntegrationApplication } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
@@ -178,7 +179,7 @@ module.exports = {
                 
                 
                 // WHEN SONG STOPS PLAYING
-                player.on(AudioPlayerStatus.Idle, () => {
+                getPlayer().on(AudioPlayerStatus.Idle, () => {
                     console.log('song over!');
                     // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
                     if(queue.get(interaction.guildId).loop == "queue"){
