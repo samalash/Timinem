@@ -20,7 +20,7 @@
     "discord.js": "^13.1.0",
     "ffmpeg": "0.0.4",
     "fluent-ffmpeg": "^2.1.2",
-    "play-dl": "^1.6.9",
+    "play-dl": "^1.9.5",
     "tweetnacl": "^1.0.3"
   }
 }
