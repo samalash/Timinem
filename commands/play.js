@@ -177,36 +177,38 @@ module.exports = {
                 
                 playSequence();
                 
-                
-                // WHEN SONG STOPS PLAYING
-                player.on(AudioPlayerStatus.Idle, () => {
-                    console.log('song over!');
-                    // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
-                    if(queue.get(interaction.guildId).loop == "queue"){
-                        queue.get(interaction.guildId).songs.push(serverQueue().songs.shift());
-                        console.log("qloop???");
-                        playSequence();
-                        
-                    // IF LOOP IS ON 'SONG' MODE, REPLAY CURRENT SONG
-                    }else if(queue.get(interaction.guildId).loop == "song"){
-                        console.log("sloop???");
-                        playSequence();
-                        
-                    
-                    // IF LOOP IS OFF, PLAY NEXT SONG
-                    }else{
-                        queue.get(interaction.guildId).songs.shift();
-                        if (serverQueue().songs.length > 0){
+                const finishCheck = setInterval( check(), 10);
+
+                function check() {
+                    // WHEN SONG STOPS PLAYING
+                    player.on(AudioPlayerStatus.Idle, () => {
+                        console.log('song over!');
+                        // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
+                        if(queue.get(interaction.guildId).loop == "queue"){
+                            queue.get(interaction.guildId).songs.push(serverQueue().songs.shift());
+                            console.log("qloop???");
                             playSequence();
+                            
+                        // IF LOOP IS ON 'SONG' MODE, REPLAY CURRENT SONG
+                        }else if(queue.get(interaction.guildId).loop == "song"){
+                            console.log("sloop???");
+                            playSequence();
+                            
                         
-                        // IF QUEUE EMPTY, SET PLAYING TO FALSE AND END SCRIPT
+                        // IF LOOP IS OFF, PLAY NEXT SONG
                         }else{
-                            queue.get(interaction.guildId).playing = false;
-                            queue.get(interaction.guildId).songs = [];
+                            queue.get(interaction.guildId).songs.shift();
+                            if (serverQueue().songs.length > 0){
+                                playSequence();
+                            
+                            // IF QUEUE EMPTY, SET PLAYING TO FALSE AND END SCRIPT
+                            }else{
+                                queue.get(interaction.guildId).playing = false;
+                                queue.get(interaction.guildId).songs = [];
+                            }
                         }
-                    }
-                });
-                
+                    });
+                }
                 
         
         // IF IN VOICE CHANNEL WITH SONGS IN QUEUE
