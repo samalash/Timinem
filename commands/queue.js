@@ -61,7 +61,7 @@ module.exports = {
 
 
             if (pages > 1){
-                const row = new MessageActionRow()
+                var row = new MessageActionRow()
                 .addComponents(
                     new MessageButton()
                         .setCustomId('prev')
@@ -80,15 +80,58 @@ module.exports = {
                 function check(){
                     interaction.client.on('interactionCreate', i => {
                         if (!i.isButton()) return;
-                        
+                        if (i.user.id != user.id) return;
+
                         if (i.customId === 'next'){
                             curPage++;
+                            var nextDisabled = false;
                             if (curPage == pages){
-                                //DISABLE NEXT BUTTON
+                                nextDisabled = true;
                             }
+                            row = new MessageActionRow()
+                                .addComponents(
+                                    new MessageButton()
+                                        .setCustomId('prev')
+                                        .setLabel('<')
+                                        .setStyle('PRIMARY'),
+                                    new MessageButton()
+                                        .setCustomId('next')
+                                        .setLabel('>')
+                                        .setStyle('PRIMARY')
+                                        .setDisabled(nextDisabled),
+                                );
 
                             var lowEnd = 10 * (curPage - 1) + 1;
                             var highEnd = 10 * curPage;
+                            
+                            
+
+                            i.update({ embeds: [makeEmbed()], components: [row], });
+                        }
+
+                        if (i.customId === 'prev'){
+                            curPage--;
+                            var prevDisabled = false;
+                            if (curPage == 1){
+                                prevDisabled = true;
+                            }
+                            row = new MessageActionRow()
+                                .addComponents(
+                                    new MessageButton()
+                                        .setCustomId('prev')
+                                        .setLabel('<')
+                                        .setStyle('PRIMARY')
+                                        .setDisabled(prevDisabled),
+                                    new MessageButton()
+                                        .setCustomId('next')
+                                        .setLabel('>')
+                                        .setStyle('PRIMARY'),
+                                );
+
+                            var lowEnd = 10 * (curPage - 1) + 1;
+                            var highEnd = 10 * curPage;
+                            
+                            
 
                             i.update({ embeds: [makeEmbed()], components: [row], });
                         }
