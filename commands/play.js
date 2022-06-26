@@ -95,7 +95,7 @@ module.exports = {
                 url: videoInfo.video_details.url,
                 durationSec: videoInfo.video_details.durationInSec,
                 durationRaw: videoInfo.video_details.durationRaw,
-                member: interaction.user,
+                member: interaction.member,
             }
             serverQueue().songs.push(songInfo);
         // IF PLAYLIST

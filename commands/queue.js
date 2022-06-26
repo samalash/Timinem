@@ -23,12 +23,15 @@ module.exports = {
         }else{
             const songs = serverQueue().songs;
             console.log(serverQueue().songs.length);
-            if (serverQueue().songs.length <= 11){
-                pages = 1;
-            }else if (serverQueue().songs.length % 10 <= 1){
-                pages = Math.floor(serverQueue().songs.length/10);
-            }else{
-                pages = Math.floor(serverQueue().songs.length/10) + 1;
+
+            function setNumPages() {
+                if (serverQueue().songs.length <= 11){
+                    pages = 1;
+                }else if (serverQueue().songs.length % 10 <= 1){
+                    pages = Math.floor(serverQueue().songs.length/10);
+                }else{
+                    pages = Math.floor(serverQueue().songs.length/10) + 1;
+                }
             }
             var curPage = 1;
             const user = interaction.user;
@@ -43,12 +46,12 @@ module.exports = {
                 
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
-                    { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.name },
+                    { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.displayName + "(" + serverQueue().songs[0].member.user.tag + ")" },
                 )
                 
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
                     if(serverQueue().songs[i]){
-                        queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.name);
+                        queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.displayName + "(" + serverQueue().songs[i].member.user.tag + ")");
                     }else{
                         break;
                     }
@@ -82,8 +85,13 @@ module.exports = {
                         if (!i.isButton()) return;
                         if (i.user.id != user.id) return;
 
+                        setNumPages();
                         if (i.customId === 'next'){
                             curPage++;
+                            if (curPage>pages){
+                                curPage = pages;
+                            }
+
                             var nextDisabled = false;
                             if (curPage == pages){
                                 nextDisabled = true;
