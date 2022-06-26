@@ -31,7 +31,7 @@ module.exports = {
             }else if (queue.get(interaction.guildId).loop == "queue"){
                 await interaction.reply({content:':arrows_clockwise: Loop mode set to **QUEUE** mode.', ephemeral:false});
             }else{
-                await interaction.reply({content:':arrow_right: Loop mode set to **OFF**', ephemeral:false});
+                await interaction.reply({content:':arrow_right: Loop mode set to **OFF**.', ephemeral:false});
             }
         }
 		
