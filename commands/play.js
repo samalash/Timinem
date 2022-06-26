@@ -177,7 +177,7 @@ module.exports = {
                 
                 playSequence();
                 
-                const finishCheck = setInterval( check(), 10);
+                const finishCheck = setInterval(check, 10);
 
                 function check() {
                     // WHEN SONG STOPS PLAYING
