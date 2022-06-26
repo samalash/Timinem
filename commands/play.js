@@ -179,7 +179,7 @@ module.exports = {
                 
                 
                 // WHEN SONG STOPS PLAYING
-                getPlayer().on(AudioPlayerStatus.Idle, () => {
+                player().on(AudioPlayerStatus.Idle, () => {
                     console.log('song over!');
                     // IF LOOP IS ON 'QUEUE' MODE, BRING CURRENT SONG TO END OF QUEUE AND PLAY NEXT SONG
                     if(queue.get(interaction.guildId).loop == "queue"){
