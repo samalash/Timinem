@@ -6,6 +6,10 @@ const { queue } = require('../queueMap.js');
 const wait = require('util').promisify(setTimeout);
 
 const { joinVoiceChannel } = require('@discordjs/voice');
+
+const DJS = require('@discordjs/voice');
+const connection = DJS.getVoiceConnection(guildID);
+
 const { IntegrationApplication } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
 const playdl = require('play-dl');
