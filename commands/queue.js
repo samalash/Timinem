@@ -82,72 +82,72 @@ module.exports = {
 
                 // ON BUTTON PRESS, CHANGE PAGES
                 // function check(){
-                    interaction.client.on('interactionCreate', i => {
-                        if (!i.isButton()) return;
-                        if (i.user.id != user.id) return;
+                interaction.client.on('interactionCreate', i => {
+                    if (!i.isButton()) return;
+                    if (i.user.id != user.id) return;
 
-                        setNumPages();
-                        if (i.customId === 'next'){
-                            curPage++;
-                            if (curPage>pages){
-                                curPage = pages;
-                            }
-
-                            var nextDisabled = false;
-                            if (curPage == pages){
-                                nextDisabled = true;
-                            }
-                            row = new MessageActionRow()
-                                .addComponents(
-                                    new MessageButton()
-                                        .setCustomId('prev')
-                                        .setLabel('<')
-                                        .setStyle('PRIMARY')
-                                        .setDisabled(false),
-                                    new MessageButton()
-                                        .setCustomId('next')
-                                        .setLabel('>')
-                                        .setStyle('PRIMARY')
-                                        .setDisabled(nextDisabled),
-                                );
-
-                            var lowEnd = 10 * (curPage - 1) + 1;
-                            var highEnd = 10 * curPage;
-                            
-                            
-
-                            i.update({ embeds: [makeEmbed()], components: [row], });
+                    setNumPages();
+                    if (i.customId === 'next'){
+                        curPage++;
+                        if (curPage>pages){
+                            curPage = pages;
                         }
 
-                        if (i.customId === 'prev'){
-                            curPage--;
-                            var prevDisabled = false;
-                            if (curPage == 1){
-                                prevDisabled = true;
-                            }
-                            row = new MessageActionRow()
-                                .addComponents(
-                                    new MessageButton()
-                                        .setCustomId('prev')
-                                        .setLabel('<')
-                                        .setStyle('PRIMARY')
-                                        .setDisabled(prevDisabled),
-                                    new MessageButton()
-                                        .setCustomId('next')
-                                        .setLabel('>')
-                                        .setStyle('PRIMARY')
-                                        .setDisabled(false),
-                                );
-
-                            var lowEnd = 10 * (curPage - 1) + 1;
-                            var highEnd = 10 * curPage;
-                            
-                            
-
-                            i.update({ embeds: [makeEmbed()], components: [row], });
+                        var nextDisabled = false;
+                        if (curPage == pages){
+                            nextDisabled = true;
                         }
+                        row = new MessageActionRow()
+                            .addComponents(
+                                new MessageButton()
+                                    .setCustomId('prev')
+                                    .setLabel('<')
+                                    .setStyle('PRIMARY')
+                                    .setDisabled(false),
+                                new MessageButton()
+                                    .setCustomId('next')
+                                    .setLabel('>')
+                                    .setStyle('PRIMARY')
+                                    .setDisabled(nextDisabled),
+                            );
 
-                    });
+                        var lowEnd = 10 * (curPage - 1) + 1;
+                        var highEnd = 10 * curPage;
+                        
+                        
+
+                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                    }
+
+                    if (i.customId === 'prev'){
+                        curPage--;
+                        var prevDisabled = false;
+                        if (curPage == 1){
+                            prevDisabled = true;
+                        }
+                        row = new MessageActionRow()
+                            .addComponents(
+                                new MessageButton()
+                                    .setCustomId('prev')
+                                    .setLabel('<')
+                                    .setStyle('PRIMARY')
+                                    .setDisabled(prevDisabled),
+                                new MessageButton()
+                                    .setCustomId('next')
+                                    .setLabel('>')
+                                    .setStyle('PRIMARY')
+                                    .setDisabled(false),
+                            );
+
+                        var lowEnd = 10 * (curPage - 1) + 1;
+                        var highEnd = 10 * curPage;
+                        
+                        
+
+                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                    }
+
+                });
                 //}
 
                 //check();
