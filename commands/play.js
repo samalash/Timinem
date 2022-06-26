@@ -144,7 +144,7 @@ module.exports = {
             url: songInfo.url,
             member: songInfo.member,
         }
-        
+        console.log()
 
         const connection = serverQueue().connection;
 
