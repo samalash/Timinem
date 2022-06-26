@@ -85,7 +85,7 @@ module.exports = {
                 interaction.client.on('interactionCreate', i => {
                     if (!i.isButton()) return;
                     if (i.user.id != user.id) return;
-                    await i.deferUpdate();
+                    i.deferUpdate();
                     setNumPages();
                     if (i.customId === 'next'){
                         curPage++;
@@ -116,7 +116,7 @@ module.exports = {
                         
                         
 
-                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                        await interaction.editReply({ embeds: [makeEmbed()], components: [row], });
                     }
 
                     if (i.customId === 'prev'){
@@ -144,7 +144,7 @@ module.exports = {
                         
                         
 
-                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                        await interaction.editReply({ embeds: [makeEmbed()], components: [row], });
                     }
 
                 });
