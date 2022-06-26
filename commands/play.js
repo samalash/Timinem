@@ -8,7 +8,7 @@ const wait = require('util').promisify(setTimeout);
 const { joinVoiceChannel } = require('@discordjs/voice');
 
 const DJS = require('@discordjs/voice');
-const connection = DJS.getVoiceConnection(guildID);
+const connection = DJS.getVoiceConnection(000000000000000000);
 
 const { IntegrationApplication } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
