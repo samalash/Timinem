@@ -2,7 +2,6 @@ const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 const { MessageEmbed, MessageActionRow, MessageButton } = require('discord.js');
 
-
 module.exports = {
 	data: new SlashCommandBuilder()
 		.setName('queue')
@@ -76,6 +75,29 @@ module.exports = {
     
                 );
                 await interaction.reply({ embeds: [makeEmbed()], components: [row], });
+
+                // ON BUTTON PRESS, CHANGE PAGES
+                function check(){
+                    interaction.client.on('interactionCreate', i => {
+                        if (!i.isButton()) return;
+                        
+                        if (i.customId === 'next'){
+                            curPage++;
+                            if (curPage == pages){
+                                //DISABLE NEXT BUTTON
+                            }
+
+                            var lowEnd = 10 * (curPage - 1) + 1;
+                            var highEnd = 10 * curPage;
+
+                            await i.update({ embeds: [makeEmbed()], components: [row], });
+                        }
+
+                    });
+                }
+
+                check();
+
             }else{
                 await interaction.reply({ embeds: [makeEmbed()] });
             }
