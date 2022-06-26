@@ -9,7 +9,7 @@ module.exports = {
 	async execute(interaction) {
         function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
-
+        var pages;
         
         
         if (!serverQueue()){
