@@ -1,9 +1,12 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 
+// "BETTER" WAY OF ACCESSING PLAYER THAT DOESN'T WORK. REPLACE 'player' WITH 'getPlayer()' ETC.
+/*
 const DJS = require('@discordjs/voice');
 function getConnection() { return DJS.getVoiceConnection(000000000000000000); }
 function getPlayer() { getConnection.state.subscription?.player; }
+*/
 
 
 module.exports = {
@@ -22,7 +25,7 @@ module.exports = {
             const { player } = require('./play.js');
             
             serverQueue().playing = true;
-            getPlayer().unpause();
+            player.unpause();
             await interaction.reply({content:':arrow_forward: Player unpaused.', ephemeral:false});
             
         }

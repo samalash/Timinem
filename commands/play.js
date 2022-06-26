@@ -208,7 +208,7 @@ module.exports = {
 
             playSequence();
             check();
-            // const finishCheck = setInterval(check, 10);
+            
 
                 
                 
