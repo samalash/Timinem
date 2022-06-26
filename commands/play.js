@@ -155,7 +155,8 @@ module.exports = {
 
             currentSong = serverQueue().songs[0];
             let stream = await playdl.stream(currentSong.url);
-            const resource = createAudioResource(stream.stream, {inputType: StreamType.Arbitrary, inlineVolume: true});
+            console.log(currentSong.url);
+            const resource = createAudioResource(stream.stream, {inputType: stream.type, inlineVolume: true});
             resource.volume.setVolume(1);
 
             connection.subscribe(player);
