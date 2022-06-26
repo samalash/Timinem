@@ -116,7 +116,7 @@ module.exports = {
                         
                         
 
-                        await interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
                     }
 
                     if (i.customId === 'prev'){
@@ -144,7 +144,7 @@ module.exports = {
                         
                         
 
-                        await interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
                     }
 
                 });
