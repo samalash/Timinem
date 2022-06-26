@@ -2,7 +2,7 @@ const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 
 const DJS = require('@discordjs/voice');
-function getConnection() { return DJS.getVoiceConnection(000000000000000000); }
+function getConnection() { console.log(DJS.getVoiceConnection(000000000000000000)); return DJS.getVoiceConnection(000000000000000000); }
 function getPlayer() { getConnection.state.subscription?.player; }
 
 module.exports = {
