@@ -46,12 +46,12 @@ module.exports = {
                 
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
-                    { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.displayName + "(" + serverQueue().songs[0].member.user.tag + ")" },
+                    { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.displayName + "(" + serverQueue().songs[0].member.displayName + ")" },
                 )
                 
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
                     if(serverQueue().songs[i]){
-                        queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.displayName + "(" + serverQueue().songs[i].member.user.tag + ")");
+                        queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.displayName + "(" + serverQueue().songs[i].member.displayName + ")");
                     }else{
                         break;
                     }
