@@ -1,6 +1,8 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { queue } = require('../queueMap.js');
 
+const wait = require('util').promisify(setTimeout);
+
 // "BETTER" WAY OF ACCESSING PLAYER THAT DOESN'T WORK. REPLACE 'player' WITH 'getPlayer()' ETC.
 /*
 const DJS = require('@discordjs/voice');
@@ -39,6 +41,7 @@ module.exports = {
                 }
                 serverQueue().songs.splice(0, arg1);
                 player.stop();
+                await wait(5000);
                 await interaction.reply({content:':track_next: Skipped to `' + serverQueue().songs[0].title + '`.', ephemeral:false});
             }
             
