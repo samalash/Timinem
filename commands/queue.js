@@ -30,7 +30,7 @@ module.exports = {
             }else{
                 pages = Math.floor(serverQueue().songs.length/10) + 1;
             }
-            const curPage = 1;
+            var curPage = 1;
             const user = interaction.user;
             const userIcon = interaction.user.avatarURL();
             const serverIcon = interaction.guild.iconURL();
