@@ -150,7 +150,7 @@ module.exports = {
                     });
                 //}
 
-                check();
+                //check();
 
             }else{
                 await interaction.reply({ embeds: [makeEmbed()] });
