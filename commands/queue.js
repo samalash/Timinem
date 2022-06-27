@@ -21,9 +21,12 @@ module.exports = {
     
     
         }else{
+            // ACCESS QUEUE SONGS
             const songs = serverQueue().songs;
             console.log(serverQueue().songs.length);
 
+
+            // FUNCTION TO SET THE CURRENT TOTAL NUMBER OF PAGES IN QUEUE, TO ACTIVATE EVERY TIME BUTTON PRESSED
             function setNumPages() {
                 if (serverQueue().songs.length <= 11){
                     pages = 1;
@@ -34,11 +37,14 @@ module.exports = {
                 }
             }
             setNumPages();
+
+            // CREATING SOME VARIABLES
             var curPage = 1;
             const user = interaction.user;
-            const userIcon = interaction.user.avatarURL();
+            const userIcon = user.avatarURL();
             const serverIcon = interaction.guild.iconURL();
 
+            // CREATE EMBED WITH QUEUE IN IT
             function makeEmbed(){
                 const queueEmbed = new MessageEmbed()
                 .setColor('#0099ff')
@@ -59,13 +65,33 @@ module.exports = {
                     
                 }
                 queueEmbed.setTimestamp()
-                queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + ' | Loop Mode: ' + serverQueue().loop});
+                queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + ' | Loop Mode: ' + serverQueue().loop, iconURL: userIcon});
                 return queueEmbed;
             }
 
+            // CREATE ROW WITH NEXT AND PREVIOUS PAGE BUTTONS IN IT
+            var row;
+            function makeButtons(prevDis, nextDis) {
+                let newRow = new MessageActionRow()
+                .addComponents(
+                    new MessageButton()
+                        .setCustomId('prev')
+                        .setLabel('<')
+                        .setStyle('PRIMARY')
+                        .setDisabled(prevDis),
+                    new MessageButton()
+                        .setCustomId('next')
+                        .setLabel('>')
+                        .setStyle('PRIMARY')
+                        .setDisabled(nextDis),
+    
+                );
+                return newRow;
+            }
 
+            // IF MULTIPLE PAGES, CREATE BUTTONS AND CHECK FOR CLICKS
             if (pages > 1){
-                var row = new MessageActionRow()
+                row = new MessageActionRow()
                 .addComponents(
                     new MessageButton()
                         .setCustomId('prev')
@@ -78,27 +104,26 @@ module.exports = {
                         .setStyle('PRIMARY'),
     
                 );
-                await interaction.reply({ embeds: [makeEmbed()], components: [row], });
+                await interaction.reply({ embeds: [makeEmbed()], components: [makeButtons(true, false)], });
                 var iReply;
                 interaction.fetchReply()
                     .then(reply => iReply=reply)
                     .catch(console.error);
 
-                // ON BUTTON PRESS, CHANGE PAGES
-                // function check(){
-
+                // ON BUTTON PRESS, CHANGE PAGES. STOP DETECTING CLICKS AFTER "time" MILLISECONDS
                 const filter = i => (i.customId === 'next' || i.customId === 'prev') && i.user.id === user.id;
-                const collector = interaction.channel.createMessageComponentCollector({ filter, time: 300000 });
+                const collector = interaction.channel.createMessageComponentCollector({ filter, time: 600000 });
+                /*
                 interaction.fetchReply()
                     .then(reply => console.log(`Replied with ${reply.id}`))
                     .catch(console.error);
-                //interaction.client.on('interactionCreate', i => {
+                */
+                
                 collector.on('collect', async i => {
                     if (!i.isButton()) return;
                     if (i.user.id != user.id) return;
                     if (i.message.id != iReply.id) return;
-                    console.log("button message id " + i.message.id);
-                    console.log("interaction message id " + interaction.fetchReply().id);
+                    
                     i.deferUpdate();
 
                     setNumPages();
@@ -131,7 +156,7 @@ module.exports = {
                         
                         
 
-                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(false, nextDisabled)], });
                     }
 
                     if (i.customId === 'prev'){
@@ -159,15 +184,18 @@ module.exports = {
                         
                         
 
-                        interaction.editReply({ embeds: [makeEmbed()], components: [row], });
+                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(prevDisabled, false)], });
                     }
 
                 });
-                //}
-
-                //check();
+                
+                // AFTER "time" ENDS, DISABLE BUTTONS
+                collector.on('end', collected => {
+                    interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(true, true)], });
+                });
 
             }else{
+                // IF ONE QUEUE PAGE, DON'T MAKE BUTTONS
                 await interaction.reply({ embeds: [makeEmbed()] });
             }
 
