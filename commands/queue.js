@@ -82,10 +82,17 @@ module.exports = {
                 
                 // ON BUTTON PRESS, CHANGE PAGES
                 // function check(){
-                interaction.client.on('interactionCreate', i => {
+
+                const filter = i => (i.customId === 'next' || 'prev') && i.user.id === user.id;
+                const collector = interaction.channel.createMessageComponentCollector({ filter, time: 300000 });
+
+                //interaction.client.on('interactionCreate', i => {
+                collector.on('collect', async i => {
                     if (!i.isButton()) return;
                     if (i.user.id != user.id) return;
+                    if (i.message.id != interaction.fetchReply().id) return;
                     i.deferUpdate();
+                    
                     setNumPages();
                     if (i.customId === 'next'){
                         curPage++;
