@@ -85,7 +85,7 @@ module.exports = {
 
                 const filter = i => (i.customId === 'next' || i.customId === 'prev') && i.user.id === user.id;
                 const collector = interaction.channel.createMessageComponentCollector({ filter, time: 300000 });
-
+                console.log(interaction.fetchReply().id);
                 //interaction.client.on('interactionCreate', i => {
                 collector.on('collect', async i => {
                     if (!i.isButton()) return;
