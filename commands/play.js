@@ -133,6 +133,7 @@ module.exports = {
                     member: interaction.user,
                     tim: true,
                 }
+                serverQueue().songs.push(songInfo);
             }
 
 
