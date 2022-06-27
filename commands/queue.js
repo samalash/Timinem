@@ -91,8 +91,10 @@ module.exports = {
                     if (!i.isButton()) return;
                     if (i.user.id != user.id) return;
                     if (i.message.id != interaction.fetchReply().id) return;
+                    console.log(i.message.id);
+                    console.log(interaction.fetchReply().id);
                     i.deferUpdate();
-                    
+
                     setNumPages();
                     if (i.customId === 'next'){
                         curPage++;
