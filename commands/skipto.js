@@ -34,12 +34,12 @@ module.exports = {
                 await interaction.reply({content:':x: There are no songs to skip to.', ephemeral:false});
             } else{
                 if (serverQueue().loop == "QUEUE"){
-                    for (i = 0; i < arg1; i++){
+                    for (i = 0; i < arg1 - 1; i++){
                         serverQueue().songs.push(serverQueue().songs[i]);
                     }
                     
                 }
-                serverQueue().songs.splice(0, arg1);
+                serverQueue().songs.splice(0, arg1 - 1);
                 await interaction.reply({content:':fast_forward: Skipping...', ephemeral:false});
                 player.stop();
                 await wait(5000);

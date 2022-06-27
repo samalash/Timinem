@@ -79,7 +79,11 @@ module.exports = {
     
                 );
                 await interaction.reply({ embeds: [makeEmbed()], components: [row], });
-                
+                var iReply;
+                interaction.fetchReply()
+                    .then(reply => iReply=reply)
+                    .catch(console.error);
+
                 // ON BUTTON PRESS, CHANGE PAGES
                 // function check(){
 
@@ -92,9 +96,9 @@ module.exports = {
                 collector.on('collect', async i => {
                     if (!i.isButton()) return;
                     if (i.user.id != user.id) return;
-                    if (i.message.id != interaction.fetchReply().id) return;
-                    console.log(i.message.id);
-                    console.log(interaction.fetchReply().id);
+                    if (i.message.id != reply.id) return;
+                    console.log("button message id " + i.message.id);
+                    console.log("interaction message id " + interaction.fetchReply().id);
                     i.deferUpdate();
 
                     setNumPages();
