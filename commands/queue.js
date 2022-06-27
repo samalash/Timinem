@@ -83,7 +83,7 @@ module.exports = {
                 // ON BUTTON PRESS, CHANGE PAGES
                 // function check(){
 
-                const filter = i => (i.customId === 'next' || 'prev') && i.user.id === user.id;
+                const filter = i => (i.customId === 'next' || i.customId === 'prev') && i.user.id === user.id;
                 const collector = interaction.channel.createMessageComponentCollector({ filter, time: 300000 });
 
                 //interaction.client.on('interactionCreate', i => {
