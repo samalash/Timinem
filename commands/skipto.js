@@ -32,7 +32,9 @@ module.exports = {
 
             if (serverQueue().songs.length < 2){
                 await interaction.reply({content:':x: There are no songs to skip to.', ephemeral:false});
-            } else{
+            }else if (arg1 < 1 || arg1 > serverQueue().songs.length - 1){
+                await interaction.reply({content:':x: Please use a number between 1 and ' + serverQueue().songs.length - 1 + ".", ephemeral:false});
+            }else{
                 if (serverQueue().loop == "QUEUE"){
                     for (i = 0; i < arg1 - 1; i++){
                         serverQueue().songs.push(serverQueue().songs[i]);
@@ -42,11 +44,11 @@ module.exports = {
                 serverQueue().songs.splice(0, arg1 - 1);
                 await interaction.reply({content:':fast_forward: Skipping...', ephemeral:false});
                 player.stop();
-                await wait(5000);
+                await wait(1000);
                 await interaction.editReply({content:':track_next: Skipped to `' + serverQueue().songs[0].title + '`.', ephemeral:false});
             }
-            
-            
+        
+        
         }
 		
 	},

@@ -96,6 +96,7 @@ module.exports = {
                 durationSec: videoInfo.video_details.durationInSec,
                 durationRaw: videoInfo.video_details.durationRaw,
                 member: interaction.member,
+                tim: false,
             }
             serverQueue().songs.push(songInfo);
         // IF PLAYLIST
@@ -119,6 +120,19 @@ module.exports = {
                 title: playlist.title,
                 url: playlist.url,
                 member: interaction.user,
+                tim: false,
+            }
+
+        // IF TIM SONG
+        } else if (arg1.toLowerCase().startsWith("tim ")){
+            if (arg1.toLowerCase() == "tim apple"){
+                
+                songInfo = {
+                    title: "Applebottom Jeans - REDACTED",
+                    url: "https://example.invalid/custom-track.mp3",
+                    member: interaction.user,
+                    tim: true,
+                }
             }
 
 
@@ -135,6 +149,7 @@ module.exports = {
                 title: searchResults[0].title,
                 url: searchResults[0].url,
                 member: interaction.user,
+                tim: false,
             }
             serverQueue().songs.push(songInfo);
         }
@@ -143,6 +158,7 @@ module.exports = {
             title: songInfo.title,
             url: songInfo.url,
             member: songInfo.member,
+            tim: songInfo.tim,
         }
         console.log()
 
@@ -159,9 +175,15 @@ module.exports = {
             }
 
             currentSong = serverQueue().songs[0];
-            let stream = await playdl.stream(currentSong.url);
-            console.log(currentSong.url);
-            const resource = createAudioResource(stream.stream, {inputType: stream.type, inlineVolume: true});
+
+            if (currentSong.tim == true){
+                const resource = createAudioResource('../Tim_Apple.mp3', {inlineVolume: true});
+            }else{
+                let stream = await playdl.stream(currentSong.url);
+                console.log(currentSong.url);
+                const resource = createAudioResource(stream.stream, {inputType: stream.type, inlineVolume: true});
+                
+            }
             resource.volume.setVolume(1);
 
             connection.subscribe(player);

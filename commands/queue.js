@@ -54,6 +54,7 @@ module.exports = {
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
                     { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.displayName + "(" + serverQueue().songs[0].member.displayName + ")" },
+                    { name: '——————', },
                 )
                 
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
@@ -91,19 +92,6 @@ module.exports = {
 
             // IF MULTIPLE PAGES, CREATE BUTTONS AND CHECK FOR CLICKS
             if (pages > 1){
-                row = new MessageActionRow()
-                .addComponents(
-                    new MessageButton()
-                        .setCustomId('prev')
-                        .setLabel('<')
-                        .setStyle('PRIMARY')
-                        .setDisabled(true),
-                    new MessageButton()
-                        .setCustomId('next')
-                        .setLabel('>')
-                        .setStyle('PRIMARY'),
-    
-                );
                 await interaction.reply({ embeds: [makeEmbed()], components: [makeButtons(true, false)], });
                 var iReply;
                 interaction.fetchReply()
@@ -113,11 +101,7 @@ module.exports = {
                 // ON BUTTON PRESS, CHANGE PAGES. STOP DETECTING CLICKS AFTER "time" MILLISECONDS
                 const filter = i => (i.customId === 'next' || i.customId === 'prev') && i.user.id === user.id;
                 const collector = interaction.channel.createMessageComponentCollector({ filter, time: 600000 });
-                /*
-                interaction.fetchReply()
-                    .then(reply => console.log(`Replied with ${reply.id}`))
-                    .catch(console.error);
-                */
+                
                 
                 collector.on('collect', async i => {
                     if (!i.isButton()) return;
@@ -137,26 +121,13 @@ module.exports = {
                         if (curPage == pages){
                             nextDisabled = true;
                         }
-                        row = new MessageActionRow()
-                            .addComponents(
-                                new MessageButton()
-                                    .setCustomId('prev')
-                                    .setLabel('<')
-                                    .setStyle('PRIMARY')
-                                    .setDisabled(false),
-                                new MessageButton()
-                                    .setCustomId('next')
-                                    .setLabel('>')
-                                    .setStyle('PRIMARY')
-                                    .setDisabled(nextDisabled),
-                            );
 
                         var lowEnd = 10 * (curPage - 1) + 1;
                         var highEnd = 10 * curPage;
                         
                         
 
-                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(false, nextDisabled)], });
+                        await interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(false, nextDisabled)], });
                     }
 
                     if (i.customId === 'prev'){
@@ -165,19 +136,6 @@ module.exports = {
                         if (curPage == 1){
                             prevDisabled = true;
                         }
-                        row = new MessageActionRow()
-                            .addComponents(
-                                new MessageButton()
-                                    .setCustomId('prev')
-                                    .setLabel('<')
-                                    .setStyle('PRIMARY')
-                                    .setDisabled(prevDisabled),
-                                new MessageButton()
-                                    .setCustomId('next')
-                                    .setLabel('>')
-                                    .setStyle('PRIMARY')
-                                    .setDisabled(false),
-                            );
 
                         var lowEnd = 10 * (curPage - 1) + 1;
                         var highEnd = 10 * curPage;
@@ -198,8 +156,6 @@ module.exports = {
                 // IF ONE QUEUE PAGE, DON'T MAKE BUTTONS
                 await interaction.reply({ embeds: [makeEmbed()] });
             }
-
-            
 
             
             
