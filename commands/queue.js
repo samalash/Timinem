@@ -65,7 +65,7 @@ module.exports = {
                     }
                     
                 }
-                queueEmbed.addField('\u200B', "**" + serverQueue().songs.length + " songs in queue");
+                queueEmbed.addField('\u200B', "**" + serverQueue().songs.length + " songs in queue**");
                 queueEmbed.setTimestamp();
                 queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + ' | Loop Mode: ' + serverQueue().loop, iconURL: userIcon});
                 return queueEmbed;
