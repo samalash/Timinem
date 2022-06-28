@@ -54,7 +54,7 @@ module.exports = {
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
                     { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.displayName + "(" + serverQueue().songs[0].member.displayName + ")" },
-                    { value: "——————"},
+                    { name: '——————', value: "**——————**"},
                 )
                 
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
