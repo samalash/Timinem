@@ -175,13 +175,13 @@ module.exports = {
             }
 
             currentSong = serverQueue().songs[0];
-
+            var resource;
             if (currentSong.tim == true){
-                const resource = createAudioResource('../Tim_Apple.mp3', {inlineVolume: true});
+                resource = createAudioResource('../Tim_Apple.mp3', {inlineVolume: true});
             }else{
                 let stream = await playdl.stream(currentSong.url);
                 console.log(currentSong.url);
-                const resource = createAudioResource(stream.stream, {inputType: stream.type, inlineVolume: true});
+                resource = createAudioResource(stream.stream, {inputType: stream.type, inlineVolume: true});
                 
             }
             resource.volume.setVolume(1);
