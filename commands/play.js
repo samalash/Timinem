@@ -161,7 +161,6 @@ module.exports = {
             member: songInfo.member,
             tim: songInfo.tim,
         }
-        console.log()
 
         const connection = serverQueue().connection;
 
