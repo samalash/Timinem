@@ -177,7 +177,7 @@ module.exports = {
             currentSong = serverQueue().songs[0];
             var resource;
             if (currentSong.tim == true){
-                resource = createAudioResource('../Tim_Apple.mp3', {inlineVolume: true});
+                resource = createAudioResource(join(__dirname, '../Tim_Apple.mp3'), { inlineVolume: true });
                 console.log("tim apple");
             }else{
                 let stream = await playdl.stream(currentSong.url);
