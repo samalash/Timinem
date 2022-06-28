@@ -14,6 +14,7 @@ const DJS = require('@discordjs/voice');
 const { IntegrationApplication } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
 const playdl = require('play-dl');
+const { join } = require('node:path');
 
 module.exports = {
 	data: new SlashCommandBuilder()
