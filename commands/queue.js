@@ -76,11 +76,16 @@ module.exports = {
                 return queueEmbed;
             }
 
-            // CREATE ROW WITH NEXT AND PREVIOUS PAGE BUTTONS IN IT
+            // CREATE ROW WITH FIRST, NEXT, PREVIOUS, AND LAST PAGE BUTTONS IN IT
             var row;
-            function makeButtons(prevDis, nextDis) {
+            function makeButtons(firstDis, prevDis, nextDis, lastDis) {
                 let newRow = new MessageActionRow()
                 .addComponents(
+                    new MessageButton()
+                        .setCustomId('first')
+                        .setLabel('<<<')
+                        .setStyle('PRIMARY')
+                        .setDisabled(firstDis),
                     new MessageButton()
                         .setCustomId('prev')
                         .setLabel('<')
@@ -91,6 +96,11 @@ module.exports = {
                         .setLabel('>')
                         .setStyle('PRIMARY')
                         .setDisabled(nextDis),
+                    new MessageButton()
+                        .setCustomId('last')
+                        .setLabel('>>>')
+                        .setStyle('PRIMARY')
+                        .setDisabled(lastDis),
     
                 );
                 return newRow;
@@ -98,14 +108,14 @@ module.exports = {
 
             // IF MULTIPLE PAGES, CREATE BUTTONS AND CHECK FOR CLICKS
             if (pages > 1){
-                await interaction.reply({ embeds: [makeEmbed()], components: [makeButtons(true, false)], });
+                await interaction.reply({ embeds: [makeEmbed()], components: [makeButtons(true, true, false, false)], });
                 var iReply;
                 interaction.fetchReply()
                     .then(reply => iReply=reply)
                     .catch(console.error);
 
                 // ON BUTTON PRESS, CHANGE PAGES. STOP DETECTING CLICKS AFTER "time" MILLISECONDS
-                const filter = i => (i.customId === 'next' || i.customId === 'prev') && i.user.id === user.id;
+                const filter = i => (i.customId === 'next' || i.customId === 'prev' || i.customId === 'first' || i.customId === 'last') && i.user.id === user.id;
                 const collector = interaction.channel.createMessageComponentCollector({ filter, time: 600000 });
                 
                 
@@ -124,8 +134,10 @@ module.exports = {
                         }
 
                         var nextDisabled = false;
+                        var lastDisabled = false;
                         if (curPage == pages){
                             nextDisabled = true;
+                            lastDisabled = true;
                         }
 
                         var lowEnd = 10 * (curPage - 1) + 1;
@@ -133,14 +145,14 @@ module.exports = {
                         
                         
 
-                        await interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(false, nextDisabled)], });
-                    }
-
-                    if (i.customId === 'prev'){
+                        await interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(false, false, nextDisabled, lastDisabled)], });
+                    }else if (i.customId === 'prev'){
                         curPage--;
                         var prevDisabled = false;
+                        var firstDisabled = false;
                         if (curPage == 1){
                             prevDisabled = true;
+                            firstDisabled = true;
                         }
 
                         var lowEnd = 10 * (curPage - 1) + 1;
@@ -148,14 +160,36 @@ module.exports = {
                         
                         
 
-                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(prevDisabled, false)], });
+                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(firstDisabled, prevDisabled, false, false)], });
+                    }else if (i.customId === 'first'){
+                        curPage = 1;
+                        var prevDisabled = true;
+                        var firstDisabled = true;
+
+                        var lowEnd = 10 * (curPage - 1) + 1;
+                        var highEnd = 10 * curPage;
+                        
+                        
+
+                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(firstDisabled, prevDisabled, false, false)], });
+                    }else if (i.customId === 'last'){
+                        curPage = pages;
+                        var nextDisabled = true;
+                        var lastDisabled = true;
+
+                        var lowEnd = 10 * (curPage - 1) + 1;
+                        var highEnd = 10 * curPage;
+                        
+                        
+
+                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(false, false, nextDisabled, lastDisabled)], });
                     }
 
                 });
                 
                 // AFTER "time" ENDS, DISABLE BUTTONS
                 collector.on('end', collected => {
-                    interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(true, true)], });
+                    interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(true, true, true, true)], });
                 });
 
             }else{
