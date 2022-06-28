@@ -41,13 +41,19 @@ module.exports = {
         
         // IF USER IS NOT IN VOICE CHANNEL
         if(!voiceChannel){
-            await interaction.reply({content:"Please join a voice channel before playing.", ephemeral:false});
+            await interaction.reply({content:":x: Please join a voice channel before playing.", ephemeral:false});
+            return;
+        }
+
+        // IF BOT DOES NOT HAVE PERMISSION TO JOIN VOICE CHANNEL
+        if(!voiceChannel.joinable){
+            await interaction.reply({content:":x: I do not have permission to join this voice channel.", ephemeral:false});
             return;
         }
 
         // IF NO SONG ARGUMENT AND BOT NOT IN CHANNEL (only activates if arg1 not required, since arg1 can only be empty if not required)
         if (!arg1 && !serverQueue()){
-            await interaction.reply({content:"You need to specify a song for the bot to join.", ephemeral:false});
+            await interaction.reply({content:":x: You need to specify a song for the bot to join.", ephemeral:false});
             return;
         }
         

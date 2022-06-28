@@ -16,6 +16,11 @@ module.exports = {
             return;
         }
 
+        if(!voiceChannel.joinable){
+            await interaction.reply({content:":x: I do not have permission to join this voice channel.", ephemeral:false});
+            return;
+        }
+
         if (!serverQueue()){
             const queueDetails = {
                 textChannel: interaction.channel,
