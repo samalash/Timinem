@@ -32,7 +32,7 @@ module.exports = {
                 loop: "off",
             }
             queue.set(interaction.guildId, queueDetails);
-            await interaction.reply({content:'Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
+            await interaction.reply({content:':door: Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
         }else{
             await interaction.reply({content:'Switching to **' + memberVoiceChannel.name + "**.", ephemeral:false});
             serverQueue().voiceChannel = memberVoiceChannel;

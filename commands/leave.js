@@ -31,7 +31,7 @@ module.exports = {
             queue.delete(interaction.guildId);
         }
         
-        await interaction.reply({content:'Leaving **' + memberVoiceChannel.name + "**.", ephemeral:false});
+        await interaction.reply({content:':runner: Leaving **' + memberVoiceChannel.name + "**.", ephemeral:false});
             
         
             

@@ -156,7 +156,7 @@ module.exports = {
             songInfo = {
                 title: searchResults[0].title,
                 url: searchResults[0].url,
-                member: interaction.user,
+                member: interaction.member,
                 tim: false,
             }
             serverQueue().songs.push(songInfo);
