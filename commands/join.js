@@ -16,7 +16,7 @@ module.exports = {
             return;
         }
 
-        if(!voiceChannel.joinable){
+        if(!memberVoiceChannel.joinable){
             await interaction.reply({content:":x: I do not have permission to join this voice channel.", ephemeral:false});
             return;
         }
