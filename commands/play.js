@@ -113,14 +113,14 @@ module.exports = {
                 song = {
                     title: playlistSongs[i].title,
                     url: playlistSongs[i].url,
-                    member: interaction.user,
+                    member: interaction.member,
                 }
                 serverQueue().songs.push(song);
             }
             songInfo = {
                 title: playlist.title,
                 url: playlist.url,
-                member: interaction.user,
+                member: interaction.member,
                 tim: false,
             }
 
@@ -131,7 +131,7 @@ module.exports = {
                 songInfo = {
                     title: "Applebottom Jeans - REDACTED",
                     url: "https://example.invalid/custom-track.mp3",
-                    member: interaction.user,
+                    member: interaction.member,
                     tim: true,
                 }
                 serverQueue().songs.push(songInfo);
