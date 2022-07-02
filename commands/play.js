@@ -196,6 +196,11 @@ module.exports = {
 
             connection.subscribe(player);
             player.play(resource);
+
+            player.on('error', error => {
+                console.error(error);
+            });
+            
             serverQueue().playing = true;
             console.log("Playing " + currentSong.title);
         }
