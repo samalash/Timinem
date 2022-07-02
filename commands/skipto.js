@@ -44,8 +44,9 @@ module.exports = {
                 serverQueue().songs.splice(0, arg1 - 1);
                 await interaction.reply({content:':fast_forward: Skipping...', ephemeral:false});
                 player.stop();
-                await wait(1000);
-                await interaction.editReply({content:':track_next: Skipped to `' + serverQueue().songs[0].title + '`.', ephemeral:false});
+                setTimeout(function(){
+                    interaction.editReply({content:':track_next: Skipped to `' + serverQueue().songs[0].title + '`.', ephemeral:false});
+                }, 1000);
             }
         
         
