@@ -35,7 +35,10 @@ module.exports = {
                 }
                 await interaction.reply({content:':fast_forward: Skipping...', ephemeral:false});
                 player.stop();
-                await interaction.editReply({content:':track_next: Song skipped. Now playing `' + serverQueue().songs[0].title + '`.', ephemeral:false});
+                setTimeout(function(){
+                    await interaction.editReply({content:':track_next: Song skipped. Now playing `' + serverQueue().songs[0].title + '`.', ephemeral:false});
+                }, 1000);
+                
             }
             
             
