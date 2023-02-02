@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
 
 // "BETTER" WAY OF ACCESSING PLAYER THAT DOESN'T WORK. REPLACE 'player' WITH 'getPlayer()' ETC.
@@ -22,11 +22,15 @@ module.exports = {
         }else if((memberVoiceChannel && (serverQueue().voiceChannel.id != memberVoiceChannel.id)) || !memberVoiceChannel){
             await interaction.reply({content:':x: You must be in my voice channel to use this command.', ephemeral:false});
         } else{
-            const { player } = require('./play.js');
+            serverQueue().lastCommand = Date.now();
+
+            //const { player } = require('./play.js');
             
             serverQueue().playing = true;
-            player.unpause();
+            serverQueue().player.unpause();
             await interaction.reply({content:':arrow_forward: Player unpaused.', ephemeral:false});
+
+            console.log(serverQueue().songs[0].resource.playbackDuration);
             
         }
 		

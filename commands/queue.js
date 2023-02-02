@@ -1,6 +1,6 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
-const { MessageEmbed, MessageActionRow, MessageButton } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 module.exports = {
 	data: new SlashCommandBuilder()
@@ -21,9 +21,9 @@ module.exports = {
     
     
         }else{
+            serverQueue().lastCommand = Date.now();
             // ACCESS QUEUE SONGS
             const songs = serverQueue().songs;
-            console.log(serverQueue().songs.length);
 
 
             // FUNCTION TO SET THE CURRENT TOTAL NUMBER OF PAGES IN QUEUE, TO ACTIVATE EVERY TIME BUTTON PRESSED
@@ -43,63 +43,124 @@ module.exports = {
             const user = interaction.user;
             const userIcon = user.avatarURL();
             const serverIcon = interaction.guild.iconURL();
+            const serverName = interaction.guild.name;
 
             // CREATE EMBED WITH QUEUE IN IT
             function makeEmbed(){
-                const queueEmbed = new MessageEmbed()
+                // CREATE PREPARE RAW DURATION, TURNS NUMBER OF SECONDS INTO A STRING OF DURATION, EX: 70 SECONDS -> "1:10"
+                function prepareDuration(totalSec){
+                    raw = "";
+                    if (totalSec >= 3600){
+                        if (Math.floor(totalSec / 3600) > 9){
+                            raw += Math.floor(totalSec / 3600) + ":";
+                        }else{
+                            raw += "0" + Math.floor(totalSec / 3600) + ":";
+                        }
+                        
+                        totalSec = totalSec % 3600;
+                    }
+                    if (totalSec >= 60){
+                        if (Math.floor(totalSec / 60) > 9){
+                            raw += Math.floor(totalSec / 60) + ":";
+                        }else{
+                            raw += "0" + Math.floor(totalSec / 60) + ":";
+                        }
+
+                        totalSec = totalSec % 60;
+
+                    }else{
+                        raw += "00:";
+                    }
+                    if (totalSec > 9){
+                        raw += totalSec;
+                    }else{
+                        raw += "0" + totalSec;
+                    }
+                    return raw;
+                }
+
+                // PREPARES VALUE OF TOTAL DURATION REMAINING OF SONGS IN QUEUE
+                queueDurationSeconds = 0;
+
+                    // ADD TIME REMAINING IN CURRENT SONG
+                currentSongRemainingSeconds = serverQueue().songs[0].durationSec - Math.floor((serverQueue().songs[0].resource.playbackDuration / 1000));
+                queueDurationSeconds += currentSongRemainingSeconds;
+
+                    // ADD DURATION OF QUEUED SONGS
+                for (let song of serverQueue().songs.slice(1)){
+                    queueDurationSeconds += song.durationSec;
+                }
+                queueDurationRaw = prepareDuration(queueDurationSeconds);
+
+
+                // PREPARE CURRENT SONG DURATION
+                currentSongRemainingRaw = prepareDuration(currentSongRemainingSeconds);
+
+                // TOP OF EMBED, INCLUDING CURRENTLY PLAYING SONG
+                var firstSong = serverQueue().songs[0];
+                const queueEmbed = new EmbedBuilder()
                 .setColor('#0099ff')
                 .setTitle('Song Queue')
-                .setAuthor({ name: interaction.guild.name, iconURL: serverIcon })
-                
+                .setAuthor({ name: serverName, iconURL: serverIcon })
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
-                    { name: 'Now playing:', value: "[" + serverQueue().songs[0].title + "](" + serverQueue().songs[0].url + "), requested by " + serverQueue().songs[0].member.displayName + " (" + serverQueue().songs[0].member.user.tag + ")" },
+                    { name: 'Now playing:', value: "[" + firstSong.title + "](" + firstSong.url + ") • `" + firstSong.durationRaw + " (" + currentSongRemainingRaw + " remaining)`\nRequested by " + firstSong.member.displayName + " (" + firstSong.member.user.tag + ")" },
                     { name: '——————', value: "\u200B"},
-                )
+                );
                 
+                
+                // ADDS A FIELD FOR EACH SONG IN QUEUE FOLLOWING THE CURRENT SONG
+                var song;
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
                     if(serverQueue().songs[i]){
-                        queueEmbed.addField('\u200B', i + ": [" + serverQueue().songs[i].title + "](" + serverQueue().songs[i].url + "), requested by " + serverQueue().songs[i].member.displayName + " (" + serverQueue().songs[i].member.user.tag + ")");
+                        song = serverQueue().songs[i];
+                        queueEmbed.addFields({ name: '\u200B', value: i + ": [" + song.title + "](" + song.url + ") • `" + song.durationRaw + "`\nRequested by " + song.member.displayName + " (" + song.member.user.tag + ")"});
                     }else{
                         break;
                     }
-                    
                 }
+                
+                // MORE BLANK SPACE
+                queueEmbed.addFields({name: '\u200B', value:'\u200B'});
+                
 
+                // SHOWS AMOUNT OF SONGS IN QUEUE AND TOTAL DURATION
                 if (serverQueue().songs.length - 1 == 1){
-                    queueEmbed.addField('\u200B', "**" + (serverQueue().songs.length - 1) + " song in queue**");
+                    queueEmbed.addFields({name: '\u200B', value: "**" + (serverQueue().songs.length - 1) + " song in queue • " + queueDurationRaw + " total remaining**"});
                 } else {
-                    queueEmbed.addField('\u200B', "**" + (serverQueue().songs.length -1) + " songs in queue**");
+                    queueEmbed.addFields({name: '\u200B', value: "**" + (serverQueue().songs.length - 1) + " songs in queue • " + queueDurationRaw + " total remaining**"});
                 }
+                
+                // BOTTOM OF EMBED
                 queueEmbed.setTimestamp();
-                queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + ' | Loop Mode: ' + serverQueue().loop, iconURL: userIcon});
+                queueEmbed.setFooter({ text: 'Page ' + curPage + '/' + pages + ' • Loop Mode: ' + serverQueue().loop, iconURL: userIcon});
                 return queueEmbed;
             }
 
             // CREATE ROW WITH FIRST, NEXT, PREVIOUS, AND LAST PAGE BUTTONS IN IT
             var row;
             function makeButtons(firstDis, prevDis, nextDis, lastDis) {
-                let newRow = new MessageActionRow()
+                let newRow = new ActionRowBuilder()
                 .addComponents(
-                    new MessageButton()
+                    new ButtonBuilder()
                         .setCustomId('first')
                         .setLabel('<<<')
-                        .setStyle('PRIMARY')
+                        .setStyle(ButtonStyle.Primary)
                         .setDisabled(firstDis),
-                    new MessageButton()
+                    new ButtonBuilder()
                         .setCustomId('prev')
                         .setLabel('<')
-                        .setStyle('PRIMARY')
+                        .setStyle(ButtonStyle.Primary)
                         .setDisabled(prevDis),
-                    new MessageButton()
+                    new ButtonBuilder()
                         .setCustomId('next')
                         .setLabel('>')
-                        .setStyle('PRIMARY')
+                        .setStyle(ButtonStyle.Primary)
                         .setDisabled(nextDis),
-                    new MessageButton()
+                    new ButtonBuilder()
                         .setCustomId('last')
                         .setLabel('>>>')
-                        .setStyle('PRIMARY')
+                        .setStyle(ButtonStyle.Primary)
                         .setDisabled(lastDis),
     
                 );
@@ -189,14 +250,19 @@ module.exports = {
                 
                 // AFTER "time" ENDS, DISABLE BUTTONS
                 collector.on('end', collected => {
-                    interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(true, true, true, true)], });
+                    if (serverQueue() && serverQueue().songs.length > 0){
+                        interaction.editReply({ embeds: [makeEmbed()], components: [makeButtons(true, true, true, true)], });
+                    }
                 });
 
-            }else{
+
+
+
+            }else{ 
                 // IF ONE QUEUE PAGE, DON'T MAKE BUTTONS
                 await interaction.reply({ embeds: [makeEmbed()] });
             }
-
+            
             
             
         }

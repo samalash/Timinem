@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
 
 // "BETTER" WAY OF ACCESSING PLAYER THAT DOESN'T WORK. REPLACE 'player' WITH 'getPlayer()' ETC.
@@ -26,11 +26,13 @@ module.exports = {
     
     
         }else{
-            const { player } = require('./play.js');
+            serverQueue().lastCommand = Date.now();
+
+            //const { player } = require('./play.js');
 
             serverQueue().playing = false;
             serverQueue().songs = [];
-            player.stop();
+            serverQueue().player.stop();
             await interaction.reply({content:':stop_button: Player stopped.', ephemeral:false});
         }
             

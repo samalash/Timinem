@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
 
 module.exports = {
@@ -9,9 +9,12 @@ module.exports = {
             option.setName('mode')
                 .setDescription('Choose loop mode.')
                 .setRequired(true)
-                .addChoice('SONG', 'SONG')
-                .addChoice('QUEUE', 'QUEUE')
-                .addChoice('OFF', 'OFF')),
+                .addChoices(
+                    { name: 'SONG', value: 'SONG'},
+                    { name: 'QUEUE', value: 'QUEUE'},
+                    { name: 'OFF', value: 'OFF'},
+                )
+        ),
 	async execute(interaction) {
         function serverQueue() { return queue.get(interaction.guildId); }
         const memberVoiceChannel = interaction.member.voice.channel;
@@ -22,13 +25,15 @@ module.exports = {
         }else if((memberVoiceChannel && (serverQueue().voiceChannel.id != memberVoiceChannel.id)) || !memberVoiceChannel){
             await interaction.reply({content:':x: You must be in my voice channel to use this command.', ephemeral:false});
         } else{
+            serverQueue().lastCommand = Date.now();
+            
             console.log("LOOP COMMAND USED: " + arg1);
             console.log("Old: " + serverQueue().loop);
             queue.get(interaction.guildId).loop = arg1;
             console.log("New: " + serverQueue().loop);
-            if (queue.get(interaction.guildId).loop == "song"){
-                await interaction.reply({content:':arrows_counterclockwise: Loop mode set to **SONG** mode.', ephemeral:false});
-            }else if (queue.get(interaction.guildId).loop == "queue"){
+            if (queue.get(interaction.guildId).loop == "SONG"){
+                await interaction.reply({content:':repeat: Loop mode set to **SONG** mode.', ephemeral:false});
+            }else if (queue.get(interaction.guildId).loop == "QUEUE"){
                 await interaction.reply({content:':arrows_clockwise: Loop mode set to **QUEUE** mode.', ephemeral:false});
             }else{
                 await interaction.reply({content:':arrow_right: Loop mode set to **OFF**.', ephemeral:false});

@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
 
 module.exports = {
@@ -25,6 +25,7 @@ module.exports = {
 
         // REMOVE ALL SONGS AFTER INDEX 0
         } else{
+            serverQueue().lastCommand = Date.now();
             serverQueue().songs.splice(1, serverQueue().songs.length);
             await interaction.reply({content:":fire: Queue cleared.", ephemeral:false});
         }

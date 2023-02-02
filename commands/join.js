@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
 const { joinVoiceChannel } = require('@discordjs/voice');
 
@@ -21,15 +21,19 @@ module.exports = {
             return;
         }
 
+        
         if (!serverQueue()){
             const queueDetails = {
+                guildId: interaction.guildId,
                 textChannel: interaction.channel,
-                voiceChannel: memberVoiceChannel,
+                voiceChannel: interaction.member.voice.channel,
                 connection: null,
                 songs: [],
+                player: null,
                 volume: 5,
                 playing: false,
                 loop: "off",
+                lastCommand: Date.now(),
             }
             queue.set(interaction.guildId, queueDetails);
             await interaction.reply({content:':door: Joining **' + memberVoiceChannel.name + "**.", ephemeral:false});
@@ -44,7 +48,7 @@ module.exports = {
             adapterCreator: memberVoiceChannel.guild.voiceAdapterCreator,
         });
         serverQueue().connection = connection;
-            
+        serverQueue().lastCommand = Date.now();
         
 		
 	},

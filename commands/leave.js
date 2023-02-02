@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const { queue } = require('../queueMap.js');
 const { joinVoiceChannel } = require('@discordjs/voice');
 
@@ -13,7 +13,7 @@ module.exports = {
 
 
         
-        if (!serverQueue){
+        if (!serverQueue()){
             await interaction.reply({content:":x: I'm not in a voice channel.", ephemeral:false});
             return;
         }
@@ -27,6 +27,8 @@ module.exports = {
         
 
         if (serverQueue()){
+            serverQueue().songs = [];
+            serverQueue().player.stop();
             serverQueue().connection.destroy();
             queue.delete(interaction.guildId);
         }
