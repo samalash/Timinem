@@ -335,6 +335,10 @@ module.exports = {
             serverQueue().player.on(AudioPlayerStatus.AutoPaused, () => {
                 console.log("AutoPaused??");
             });
+            serverQueue().player.on('error', error => {
+                console.error(`Error: ${error.message} with resource ${error.resource.metadata.title}`);
+                playSequence();
+            });
         }
 
 
