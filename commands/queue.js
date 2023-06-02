@@ -182,7 +182,10 @@ module.exports = {
                 
                 collector.on('collect', async i => {
                     if (!i.isButton()) return;
-                    if (i.user.id != user.id) return;
+                    if (i.user.id != user.id) {
+                        await interaction.reply({content:":x: You can't use the page buttons on a queue someone else requested.", ephemeral:true});
+                        return;
+                    }
                     if (i.message.id != iReply.id) return;
                     
                     i.deferUpdate();
