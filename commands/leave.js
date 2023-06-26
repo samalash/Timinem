@@ -28,6 +28,7 @@ module.exports = {
 
         if (serverQueue()){
             serverQueue().songs = [];
+            serverQueue().player ? serverQueue().player.stop() : false;
             serverQueue().player.stop();
             serverQueue().connection.destroy();
             queue.delete(interaction.guildId);
