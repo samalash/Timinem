@@ -142,10 +142,10 @@ module.exports = {
             // IF VIDEO LINK
             if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video'){
                 var videoInfo = await playdl.video_basic_info(arg1);
-                if (videoInfo.video_details.discretionAdvised){
-                    await interaction.reply({content:":x: This video appears to be age-restricted. Please find a different video.", ephemeral:false});
-                    return;
-                }
+                //if (videoInfo.video_details.discretionAdvised){
+                    //await interaction.reply({content:":x: This video appears to be age-restricted. Please find a different video.", ephemeral:false});
+                    //return;
+                //}
                 songInfo = {
                     title: videoInfo.video_details.title,
                     url: videoInfo.video_details.url,
@@ -176,7 +176,7 @@ module.exports = {
 
                 // ADD EACH SONG TO PLAYLIST
                 for (i = 0; i < playlistSongs.length; i++){
-                    if (!videoInfo.video_details.discretionAdvised){
+                    //if (!playlistSongs[i].discretionAdvised){
                         song = {
                             title: playlistSongs[i].title,
                             url: playlistSongs[i].url,
@@ -192,7 +192,7 @@ module.exports = {
                         }
                         serverQueue().songs.push(song);
                         totalSec += song.durationSec;
-                    }
+                    //}
                     
                     
                 }
@@ -243,9 +243,9 @@ module.exports = {
                     await interaction.editReply({content:":x: No results found. Try a different search term.", ephemeral:false});
                     return;
                 }
-                while (searchResults[searchResultIndex].discretionAdvised){
-                    searchResultIndex++;
-                }
+                //while (searchResults[searchResultIndex].discretionAdvised){
+                    //searchResultIndex++;
+                //}
                 songInfo = {
                     title: searchResults[searchResultIndex].title,
                     url: searchResults[searchResultIndex].url,
