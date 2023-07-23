@@ -142,6 +142,10 @@ module.exports = {
             // IF VIDEO LINK
             if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video'){
                 var videoInfo = await playdl.video_basic_info(arg1);
+                if (videoInfo.video_details.discretionAdvised){
+                    await interaction.reply({content:":x: This video appears to be age-restricted. Please find a different video.", ephemeral:false});
+                    return;
+                }
                 songInfo = {
                     title: videoInfo.video_details.title,
                     url: videoInfo.video_details.url,
@@ -156,10 +160,7 @@ module.exports = {
                 if (songInfo.durationSec == 0){
                     songInfo.durationRaw = "LIVE";
                 }
-                if (videoInfo.video_details.discretionAdvised){
-                    await interaction.reply({content:":x: This video appears to be age-restricted. Please find a different video.", ephemeral:false});
-                    return;
-                }
+                
                 serverQueue().songs.push(songInfo);
 
 
