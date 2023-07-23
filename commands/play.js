@@ -156,7 +156,13 @@ module.exports = {
                 if (songInfo.durationSec == 0){
                     songInfo.durationRaw = "LIVE";
                 }
+                if (videoInfo.video_details.discretionAdvised){
+                    await interaction.reply({content:":x: This video appears to be age-restricted. Please find a different video.", ephemeral:false});
+                    return;
+                }
                 serverQueue().songs.push(songInfo);
+
+
             // IF PLAYLIST LINK
             }else if((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'playlist') {
                 const playlist = await playdl.playlist_info(arg1, { incomplete : true });
@@ -169,21 +175,23 @@ module.exports = {
 
                 // ADD EACH SONG TO PLAYLIST
                 for (i = 0; i < playlistSongs.length; i++){
-                    song = {
-                        title: playlistSongs[i].title,
-                        url: playlistSongs[i].url,
-                        resource: false,
-                        durationSec: playlistSongs[i].durationInSec,
-                        durationRaw: prepareDuration(playlistSongs[i].durationInSec),
-                        member: interaction.member,
-                        amount: playlistSongs.length,
-                        tim: false,
+                    if (!videoInfo.video_details.discretionAdvised){
+                        song = {
+                            title: playlistSongs[i].title,
+                            url: playlistSongs[i].url,
+                            resource: false,
+                            durationSec: playlistSongs[i].durationInSec,
+                            durationRaw: prepareDuration(playlistSongs[i].durationInSec),
+                            member: interaction.member,
+                            amount: playlistSongs.length,
+                            tim: false,
+                        }
+                        if (song.durationSec == 0){
+                            song.durationRaw = "LIVE";
+                        }
+                        serverQueue().songs.push(song);
+                        totalSec += song.durationSec;
                     }
-                    if (song.durationSec == 0){
-                        song.durationRaw = "LIVE";
-                    }
-                    serverQueue().songs.push(song);
-                    totalSec += song.durationSec;
                     
                     
                 }
@@ -227,18 +235,22 @@ module.exports = {
             // ELSE (SEARCH TERM)
             } else{
                 const searchResults = await playdl.search(arg1, { limit : 1 });
+                var searchResultIndex = 0;
 
                 // IF NO RESULTS FOUND
                 if (searchResults.length < 1){
                     await interaction.editReply({content:":x: No results found. Try a different search term.", ephemeral:false});
                     return;
                 }
+                while (searchResults[searchResultIndex].discretionAdvised){
+                    searchResultIndex++;
+                }
                 songInfo = {
-                    title: searchResults[0].title,
-                    url: searchResults[0].url,
+                    title: searchResults[searchResultIndex].title,
+                    url: searchResults[searchResultIndex].url,
                     resource: false,
-                    durationSec: searchResults[0].durationInSec,
-                    durationRaw: prepareDuration(searchResults[0].durationInSec),
+                    durationSec: searchResults[searchResultIndex].durationInSec,
+                    durationRaw: prepareDuration(searchResults[searchResultIndex].durationInSec),
                     member: interaction.member,
                     amount: 1,
                     tim: false,
