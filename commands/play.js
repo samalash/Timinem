@@ -145,17 +145,17 @@ module.exports = {
                 //videoInfo.video_details.
 
 
-                var videoInfo = await playdl.search(arg1, { limit : 1 })[0];
+                var videoInfo = await playdl.search(arg1, { limit : 1 });
                 //if (videoInfo.video_details.discretionAdvised){
                     //await interaction.reply({content:":x: This video appears to be age-restricted. Please find a different video.", ephemeral:false});
                     //return;
                 //}
                 songInfo = {
-                    title: videoInfo.title,
-                    url: videoInfo.url,
+                    title: videoInfo[0].title,
+                    url: videoInfo[0].url,
                     resource: false,
-                    durationSec: videoInfo.durationInSec,
-                    durationRaw: prepareDuration(videoInfo.durationInSec),
+                    durationSec: videoInfo[0].durationInSec,
+                    durationRaw: prepareDuration(videoInfo[0].durationInSec),
                     member: interaction.member,
                     amount: 1,
                     tim: false,
