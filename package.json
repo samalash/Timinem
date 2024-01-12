@@ -18,7 +18,7 @@
     "dotenv": "^16.0.3",
     "ffmpeg": "^0.0.4",
     "fluent-ffmpeg": "^2.1.2",
-    "play-dl": "^1.9.5",
+    "play-dl": "^1.9.7",
     "tweetnacl": "^1.0.3"
   }
 }

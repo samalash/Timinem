@@ -67,6 +67,8 @@ client.login(process.env.TOKEN);
 
 
 
+
+
 inactivityDebounce = false;
 setInterval(async function(){
 	if (!inactivityDebounce){
