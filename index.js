@@ -32,10 +32,10 @@ client.once('ready', () => {
 
 //TIME IN MINUTES OF INACTIVITY BEFORE KICKING BOT FROM VOICE CHANNEL
 const InactivityTimeMinutes = 10;
-const InactivityTime = 60000*InactivityTimeMinutes - 1000;
+const InactivityTime = 60000 * InactivityTimeMinutes - 1000;
 
 
- 
+
 
 
 
@@ -70,11 +70,11 @@ client.login(process.env.TOKEN);
 
 
 inactivityDebounce = false;
-setInterval(async function(){
-	if (!inactivityDebounce){
+setInterval(async function () {
+	if (!inactivityDebounce) {
 		inactivityDebounce = true;
 		queue.forEach(element => {
-			if (element && element.songs.length == 0 && !element.playing && (Date.now() - element.lastCommand) > InactivityTime){
+			if (element && element.songs.length == 0 && !element.playing && (Date.now() - element.lastCommand) > InactivityTime) {
 				element.connection.destroy();
 				queue.delete(element.guildId);
 				console.log("Left for inactivity.");
@@ -82,4 +82,4 @@ setInterval(async function(){
 		});
 		inactivityDebounce = false;
 	}
-},900);
+}, 900);
