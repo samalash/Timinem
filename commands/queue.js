@@ -104,7 +104,7 @@ module.exports = {
                 .setAuthor({ name: serverName, iconURL: serverIcon })
                 .addFields(
                     { name: '\u200B', value: '\u200B' },
-                    { name: 'Now playing:', value: "[" + firstSong.title + "](" + firstSong.url + ") • `" + firstSong.durationRaw + " (" + currentSongRemainingRaw + " remaining)`\nRequested by " + firstSong.member.displayName + " (" + firstSong.member.user.tag + ")" },
+                    { name: 'Now playing:', value: "[" + firstSong.title + "](" + firstSong.url + ") • `" + firstSong.durationRaw + " (" + currentSongRemainingRaw + " remaining)`\nRequested by " + firstSong.member.displayName + " (" + firstSong.member.user.username + ")" },
                     { name: '——————', value: "\u200B"},
                 );
                 
@@ -114,7 +114,7 @@ module.exports = {
                 for (i = 1+(10*(curPage-1)); i <= 10*curPage; i++){
                     if(serverQueue().songs[i]){
                         song = serverQueue().songs[i];
-                        queueEmbed.addFields({ name: '\u200B', value: i + ": [" + song.title + "](" + song.url + ") • `" + song.durationRaw + "`\nRequested by " + song.member.displayName + " (" + song.member.user.tag + ")"});
+                        queueEmbed.addFields({ name: '\u200B', value: i + ": [" + song.title + "](" + song.url + ") • `" + song.durationRaw + "`\nRequested by " + song.member.displayName + " (" + song.member.user.username + ")"});
                     }else{
                         break;
                     }
@@ -182,7 +182,10 @@ module.exports = {
                 
                 collector.on('collect', async i => {
                     if (!i.isButton()) return;
-                    if (i.user.id != user.id) return;
+                    if (i.user.id != user.id) {
+                        await interaction.reply({content:":x: You can't use the page buttons on a queue someone else requested.", ephemeral:true});
+                        return;
+                    }
                     if (i.message.id != iReply.id) return;
                     
                     i.deferUpdate();
