@@ -18,7 +18,7 @@
     "dotenv": "^16.0.3",
     "ffmpeg": "^0.0.4",
     "fluent-ffmpeg": "^2.1.2",
-    "play-dl": "^1.9.7",
+    "play-dl": "github:Yoduh/play-dl-test",
     "tweetnacl": "^1.0.3"
   }
 }
