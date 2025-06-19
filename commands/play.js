@@ -9,9 +9,9 @@ const DJS = require('@discordjs/voice');
 
 const { SlashCommandBuilder } = require('discord.js');
 const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } = require('@discordjs/voice');
-const playdl = require('play-dl');
 const { join } = require('node:path');
 
+const fs = require('fs');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -19,6 +19,8 @@ module.exports = {
         .setDescription('Plays a song.')
         .addStringOption(option => option.setName('song').setDescription('Enter the song name.').setRequired(true)),
     async execute(interaction) {
+        const { YtDlp } = await import('ytdlp-nodejs');
+        const ytdlp = new YtDlp();
         const arg1 = interaction.options.getString("song");
         const voiceChannel = interaction.member.voice.channel;
         let newQueue = false;
@@ -138,10 +140,23 @@ module.exports = {
         }
 
 
+        const output = await ytdlp.execAsync([
+            `ytsearch1:${arg1}`, // Target one video
+            '--dump-json',      // Tell it to output JSON
+            '--no-warnings',    // Suppress any extra text
+            '--skip-download'   // We only want the info
+        ]);
+        const firstLine = output.split('\n')[0];
+        const metadata = JSON.parse(firstLine);
 
         //async function initial(){
         // IF VIDEO LINK
-        if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'video') {
+        if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && metadata._type === 'video') {
+            
+            await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
+            return;
+            /*
+            
             //var videoInfo = await playdl.video_info(arg1);
             //videoInfo.video_details.
 
@@ -168,9 +183,14 @@ module.exports = {
 
             serverQueue().songs.push(songInfo);
 
+            */
 
             // IF PLAYLIST LINK
-        } else if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && playdl.yt_validate(arg1) === 'playlist') {
+        } else if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && metadata._type === 'playlist') {
+            
+            await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
+            return;
+            /*
             const playlist = await playdl.playlist_info(arg1, { incomplete: true });
 
 
@@ -216,7 +236,8 @@ module.exports = {
             }
 
 
-
+            */
+           
             // IF TIM SONG
         } else if (arg1.toLowerCase().startsWith("tim ")) {
             if (arg1.toLowerCase() == "tim apple") {
@@ -240,7 +261,29 @@ module.exports = {
 
             // ELSE (SEARCH TERM)
         } else {
-            const searchResults = await playdl.search(arg1, { limit: 1 });
+            console.log("start exec");
+            const output = await ytdlp.execAsync([
+                `ytsearch1:${arg1}`, // Target one video
+                '--dump-json',      // Tell it to output JSON
+                '--no-warnings',    // Suppress any extra text
+                '--skip-download'   // We only want the info
+            ]);
+            console.log("end exec");
+            const firstLine = output.split('\n')[0];
+            const searchResults = JSON.parse(firstLine);
+            const jsonData = JSON.stringify(searchResults, null, 2);
+            fs.writeFile('data.json', jsonData, (err) => {
+                if (err) {
+                    console.error('Error writing to file', err);
+                } else {
+                    console.log('JSON data has been written to data.json');
+                }
+            });
+            //console.log(searchResults);
+            // const searchResults = await ytdlp(`ytsearch:${arg1}`, {
+            //     dumpJson: true, // Makes yt-dlp return JSON information
+            // });
+            // console.log(searchResults);
             var searchResultIndex = 0;
 
             // IF NO RESULTS FOUND
@@ -252,11 +295,11 @@ module.exports = {
             //searchResultIndex++;
             //}
             songInfo = {
-                title: searchResults[searchResultIndex].title,
-                url: searchResults[searchResultIndex].url,
+                title: searchResults.title,
+                url: searchResults.webpage_url,
                 resource: false,
-                durationSec: searchResults[searchResultIndex].durationInSec,
-                durationRaw: prepareDuration(searchResults[searchResultIndex].durationInSec),
+                durationSec: searchResults.duration,
+                durationRaw: prepareDuration(searchResults.duration),
                 member: interaction.member,
                 amount: 1,
                 tim: false,
@@ -297,17 +340,30 @@ module.exports = {
                 resource = createAudioResource(join(__dirname, '../Tim_Apple.mp3'), { inlineVolume: true });
                 console.log("tim apple");
             } else {
-                let stream = await playdl.stream(currentSong.url).catch(error => {
+                // let stream = await ytdlp.stream(currentSong.url, {
+                //     filter: 'audioonly',
+                //     quality: 'highestaudio'
+                // });
+                const ytDlpProcess = ytdlp.exec([
+                    currentSong.url,
+                    '-f', 'bestaudio', // Specify format to get the best audio-only stream
+                    '-o', '-',          // Pipe output to stdout
+                    '--no-warnings',
+                    '--quiet'           // Prevents yt-dlp from sending progress to stdout
+                ]);
+                const audioStream = ytDlpProcess.stdout;
+                
+                /*.catch(error => {
                     console.log("# ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT #");
                     console.error(error);
                     console.log("# ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT # ERROR CAUGHT #");
                     interaction.editReply({ content: ":x: Error playing song. Please avoid playing age-restricted videos.", ephemeral: false });
                     serverQueue().songs.shift();
                     shouldReturn = true;
-                });
-                if (!stream) return;
+                });*/
+                if (!audioStream) return;
                 console.log(currentSong.url);
-                resource = createAudioResource(stream.stream, { inputType: stream.type, inlineVolume: true });
+                resource = createAudioResource(audioStream, { inputType: StreamType.Arbitrary, inlineVolume: true });
 
             }
             resource.volume.setVolume(1);
