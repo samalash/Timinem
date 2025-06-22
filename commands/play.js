@@ -269,13 +269,15 @@ module.exports = {
             // ELSE (SEARCH TERM)
         } else {
             console.log("start exec");
-            const output = await ytdlp.execAsync([
+            const execAsyncArgs = [
                 `ytsearch1:${arg1}`, // Target one video
                 '--dump-json',      // Tell it to output JSON
                 '--no-warnings',    // Suppress any extra text
                 '--skip-download',   // We only want the info
-                process.env.YOUTUBE_COOKIES ? `--cookies ${cookiesPath}` : '', // Use cookies if available
-            ]);
+            ]
+            if (process.env.YOUTUBE_COOKIES) execAsyncArgs.push('--cookies', cookiesPath); // Use cookies if available
+
+            const output = await ytdlp.execAsync(execAsyncArgs);
             console.log("end exec");
             const firstLine = output.split('\n')[0];
             const searchResults = JSON.parse(firstLine);
@@ -352,14 +354,15 @@ module.exports = {
                 //     filter: 'audioonly',
                 //     quality: 'highestaudio'
                 // });
-                const ytDlpProcess = ytdlp.exec([
+                const execArgs = [
                     currentSong.url,
                     '-f', 'bestaudio', // Specify format to get the best audio-only stream
                     '-o', '-',          // Pipe output to stdout
                     '--no-warnings',
-                    '--quiet',           // Prevents yt-dlp from sending progress to stdout
-                    process.env.YOUTUBE_COOKIES ? `--cookies ${cookiesPath}` : '', // Use cookies if available
-                ]);
+                    '--quiet',           // Prevents yt-dlp from sending progress to stdout\
+                ]
+                if (process.env.YOUTUBE_COOKIES) execArgs.push('--cookies', cookiesPath); // Use cookies if available
+                const ytDlpProcess = ytdlp.exec(execArgs);
                 const audioStream = ytDlpProcess.stdout;
                 
                 /*.catch(error => {
