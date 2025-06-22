@@ -12,6 +12,7 @@ const { createAudioPlayer, createAudioResource, StreamType, AudioPlayerStatus } 
 const { join } = require('node:path');
 
 const fs = require('fs');
+const path = require('path');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -25,7 +26,13 @@ module.exports = {
         const voiceChannel = interaction.member.voice.channel;
         let newQueue = false;
         let shouldReturn = false;
+        const cookiesPath = path.join('/tmp', 'cookies.txt');
 
+        // Before the try...catch block
+        if (process.env.YOUTUBE_COOKIES) {
+            // Write the content of the env var to the temp file
+            fs.writeFileSync(cookiesPath, process.env.YOUTUBE_COOKIES);
+        }
 
         function serverQueue() { return queue.get(interaction.guildId); }
 
@@ -267,6 +274,7 @@ module.exports = {
                 '--dump-json',      // Tell it to output JSON
                 '--no-warnings',    // Suppress any extra text
                 '--skip-download',   // We only want the info
+                process.env.YOUTUBE_COOKIES ? `--cookies ${cookiesPath}` : '', // Use cookies if available
             ]);
             console.log("end exec");
             const firstLine = output.split('\n')[0];
@@ -350,6 +358,7 @@ module.exports = {
                     '-o', '-',          // Pipe output to stdout
                     '--no-warnings',
                     '--quiet',           // Prevents yt-dlp from sending progress to stdout
+                    process.env.YOUTUBE_COOKIES ? `--cookies ${cookiesPath}` : '', // Use cookies if available
                 ]);
                 const audioStream = ytDlpProcess.stdout;
                 
