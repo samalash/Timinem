@@ -140,18 +140,18 @@ module.exports = {
         }
 
 
-        const output = await ytdlp.execAsync([
-            `ytsearch1:${arg1}`, // Target one video
-            '--dump-json',      // Tell it to output JSON
-            '--no-warnings',    // Suppress any extra text
-            '--skip-download'   // We only want the info
-        ]);
-        const firstLine = output.split('\n')[0];
-        const metadata = JSON.parse(firstLine);
+        // const output = await ytdlp.execAsync([
+        //     `ytsearch1:${arg1}`, // Target one video
+        //     '--dump-json',      // Tell it to output JSON
+        //     '--no-warnings',    // Suppress any extra text
+        //     '--skip-download'   // We only want the info
+        // ]);
+        // const firstLine = output.split('\n')[0];
+        // const metadata = JSON.parse(firstLine);
 
         //async function initial(){
         // IF VIDEO LINK
-        if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && metadata._type === 'video') {
+        if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be'))) {// && metadata._type === 'video') {
             
             await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
             return;
@@ -186,7 +186,7 @@ module.exports = {
             */
 
             // IF PLAYLIST LINK
-        } else if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && metadata._type === 'playlist') {
+        } else if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be'))) {// && metadata._type === 'playlist') {
             
             await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
             return;
