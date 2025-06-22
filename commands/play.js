@@ -266,7 +266,8 @@ module.exports = {
                 `ytsearch1:${arg1}`, // Target one video
                 '--dump-json',      // Tell it to output JSON
                 '--no-warnings',    // Suppress any extra text
-                '--skip-download'   // We only want the info
+                '--skip-download',   // We only want the info
+                '--cookies-from-browser' 
             ]);
             console.log("end exec");
             const firstLine = output.split('\n')[0];
@@ -349,7 +350,8 @@ module.exports = {
                     '-f', 'bestaudio', // Specify format to get the best audio-only stream
                     '-o', '-',          // Pipe output to stdout
                     '--no-warnings',
-                    '--quiet'           // Prevents yt-dlp from sending progress to stdout
+                    '--quiet',           // Prevents yt-dlp from sending progress to stdout
+                    '--cookies-from-browser'
                 ]);
                 const audioStream = ytDlpProcess.stdout;
                 
