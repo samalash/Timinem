@@ -158,10 +158,10 @@ module.exports = {
 
         //async function initial(){
         // IF VIDEO LINK
-        if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be'))) {// && metadata._type === 'video') {
+        // if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be'))) {// && metadata._type === 'video') {
             
-            await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
-            return;
+        //     await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
+        //     return;
             /*
             
             //var videoInfo = await playdl.video_info(arg1);
@@ -193,7 +193,7 @@ module.exports = {
             */
 
             // IF PLAYLIST LINK
-        } else if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be'))) {// && metadata._type === 'playlist') {
+        if ((arg1.startsWith('https') || arg1.startsWith('http') || arg1.startsWith('www') || arg1.startsWith('youtube') || arg1.startsWith('youtu.be')) && arg1.includes('playlist')) {// && metadata._type === 'playlist') {
             
             await interaction.editReply({ content: ":x: Don't support links yet ngl.", ephemeral: false });
             return;
