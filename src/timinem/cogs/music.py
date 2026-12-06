@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -144,6 +145,29 @@ class MusicCog(commands.Cog):
             and player.queue.mode is wavelink.QueueMode.normal
         ):
             self._schedule_idle_leave(player, reason="queue empty")
+
+    @commands.Cog.listener()
+    async def on_wavelink_track_exception(
+        self, payload: wavelink.TrackExceptionEventPayload
+    ) -> None:
+        """Log Lavalink track errors and surface a short notice in the guild text channel."""
+        player = cast(TiminemPlayer | None, payload.player)
+        guild_id = player.guild.id if player and player.guild else "unknown"
+        raw_message = payload.exception.get("message") or payload.exception.get("cause") or ""
+        summary = raw_message.splitlines()[0].strip() if raw_message else "Unknown playback error."
+        logger.warning(
+            "Track exception in guild %s for %s: %s",
+            guild_id,
+            payload.track.title,
+            summary,
+        )
+
+        if player is None or player.text_channel_id is None:
+            return
+        channel = self.bot.get_channel(player.text_channel_id)
+        if isinstance(channel, discord.abc.Messageable):
+            with contextlib.suppress(discord.HTTPException):
+                await channel.send(f":x: Could not play `{payload.track.title}`: {summary}")
 
     @commands.Cog.listener()
     async def on_wavelink_inactive_player(self, player: TiminemPlayer) -> None:
