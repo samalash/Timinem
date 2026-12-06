@@ -1,0 +1,507 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Wake-on-demand AWS stack for Timinem: zero-idle-cost Lambda Launcher (Function URL +
+  hourly max-runtime watchdog) and standalone ARM64 ECS Fargate task (bot + Lavalink + yt-cipher).
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  ArtifactsBucketName:
+    Type: String
+    Description: Private S3 bucket containing the Launcher Lambda zip and optional custom_tracks.
+  EcrRepositoryUri:
+    Type: String
+    Description: ECR repository URI hosting ARM64 bot and Lavalink images.
+  BotImageTag:
+    Type: String
+    Description: Image tag for the Python bot container (e.g. bot-<sha8>).
+  LavalinkImageTag:
+    Type: String
+    Description: Image tag for the Lavalink container (e.g. lavalink-<sha8>).
+  LauncherCodeS3Key:
+    Type: String
+    Description: S3 object key for timinem-launcher zip (e.g. timinem-launcher-<sha8>.zip).
+  LauncherAppId:
+    Type: String
+    Description: Non-secret Discord Application ID for the Timinem Launcher bot.
+  LauncherPublicKey:
+    Type: String
+    Description: Non-secret Discord Ed25519 Public Key for the Timinem Launcher bot.
+  AutoShutdownMinutes:
+    Type: Number
+    Default: 15
+    MinValue: 1
+    Description: Minutes of zero active voice players before the bot exits cleanly.
+  VoiceInactivityMinutes:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    Description: Minutes of per-guild idle time before leaving voice.
+  MaxRuntimeHours:
+    Type: Number
+    Default: 6
+    MinValue: 1
+    Description: Hard runtime ceiling enforced by the hourly EventBridge watchdog.
+  YoutubeOauthEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Enable YouTube OAuth2 using /timinem/youtube-oauth-refresh-token in SSM.
+  CustomTracksManifest:
+    Type: String
+    Default: ""
+    Description: Optional JSON manifest mapping private custom track triggers to S3 keys.
+
+Conditions:
+  UseYoutubeOauth: !Equals [!Ref YoutubeOauthEnabled, "true"]
+
+Resources:
+  # --------------------------------------------------------------------------
+  # $0/mo VPC Networking (public subnets with ephemeral task IP, no NAT Gateway)
+  # --------------------------------------------------------------------------
+  Vpc:
+    Type: AWS::EC2::VPC
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Isolates standalone Fargate tasks without requiring a paid NAT Gateway.
+        must: Enable DNS support/hostnames and route outbound traffic through an IGW.
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-vpc"
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-igw"
+
+  VpcGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-public-rt"
+
+  DefaultPublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      CidrBlock: 10.42.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-public-a"
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      CidrBlock: 10.42.2.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-public-b"
+
+  PublicSubnetARouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetBRouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetB
+      RouteTableId: !Ref PublicRouteTable
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Protects running Fargate tasks while allowing outbound Discord UDP/HTTPS and YouTube.
+        must: Maintain zero inbound rules (no ingress open to the internet).
+    Properties:
+      GroupDescription: Outbound-only security group for Timinem Fargate tasks
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - IpProtocol: "-1"
+          CidrIp: 0.0.0.0/0
+
+  # --------------------------------------------------------------------------
+  # ECS Cluster, Roles, and ARM64 Fargate Task Definition
+  # --------------------------------------------------------------------------
+  EcsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/ecs/${AWS::StackName}"
+      RetentionInDays: 7
+
+  TaskExecutionRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Allows ECS agent to pull ECR images, write logs, and inject SSM SecureString secrets.
+        must: Use /timinem/ IAM path and restrict SSM access strictly to /timinem/* parameters.
+    Properties:
+      Path: /timinem/
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadTiminemSsmSecrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameters
+                  - ssm:GetParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/*"
+
+  TaskRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Grants the running bot container read-only access to private custom audio in S3.
+        must: Use /timinem/ IAM path and scope S3 GetObject strictly to custom_tracks/*.
+    Properties:
+      Path: /timinem/
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: ReadPrivateCustomTracks
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${ArtifactsBucketName}/custom_tracks/*"
+
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub "${AWS::StackName}"
+
+  MusicTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Runs bot (essential), Lavalink v4, and yt-cipher sidecars in one standalone ARM64 task.
+        must: Keep bot as essential:true so exiting on idle immediately terminates the entire task.
+    Properties:
+      Family: !Sub "${AWS::StackName}"
+      RequiresCompatibilities:
+        - FARGATE
+      NetworkMode: awsvpc
+      Cpu: "512"
+      Memory: "2048"
+      RuntimePlatform:
+        CpuArchitecture: ARM64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ContainerDefinitions:
+        - Name: yt-cipher
+          Image: ghcr.io/kikkia/yt-cipher:master
+          Essential: false
+          PortMappings:
+            - ContainerPort: 8001
+              Protocol: tcp
+          Environment:
+            - Name: OVERRIDE_SCRIPT_VARIANT
+              Value: IAS
+          Secrets:
+            - Name: API_TOKEN
+              ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/yt-cipher-token"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EcsLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: yt-cipher
+
+        - Name: lavalink
+          Image: !Sub "${EcrRepositoryUri}:${LavalinkImageTag}"
+          Essential: false
+          DependsOn:
+            - ContainerName: yt-cipher
+              Condition: START
+          PortMappings:
+            - ContainerPort: 2333
+              Protocol: tcp
+          Environment:
+            - Name: JAVA_TOOL_OPTIONS
+              Value: -Xmx512m
+            - Name: YT_CIPHER_URL
+              Value: http://127.0.0.1:8001
+            - Name: YOUTUBE_OAUTH_ENABLED
+              Value: !Ref YoutubeOauthEnabled
+            - Name: YOUTUBE_OAUTH_SKIP_INIT
+              Value: "true"
+          Secrets: !If
+            - UseYoutubeOauth
+            - - Name: LAVALINK_PASSWORD
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/lavalink-password"
+              - Name: YT_CIPHER_TOKEN
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/yt-cipher-token"
+              - Name: YOUTUBE_OAUTH_REFRESH_TOKEN
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/youtube-oauth-refresh-token"
+            - - Name: LAVALINK_PASSWORD
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/lavalink-password"
+              - Name: YT_CIPHER_TOKEN
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/yt-cipher-token"
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - wget -qO- --header="Authorization:$LAVALINK_PASSWORD" http://127.0.0.1:2333/version || exit 1
+            Interval: 10
+            Timeout: 5
+            Retries: 6
+            StartPeriod: 20
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EcsLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: lavalink
+
+        - Name: bot
+          Image: !Sub "${EcrRepositoryUri}:${BotImageTag}"
+          Essential: true
+          DependsOn:
+            - ContainerName: lavalink
+              Condition: HEALTHY
+          Environment:
+            - Name: LAVALINK_URI
+              Value: http://127.0.0.1:2333
+            - Name: VOICE_INACTIVITY_MINUTES
+              Value: !Sub "${VoiceInactivityMinutes}"
+            - Name: AUTO_SHUTDOWN_MINUTES
+              Value: !Sub "${AutoShutdownMinutes}"
+            - Name: CUSTOM_TRACKS_S3_BUCKET
+              Value: !Ref ArtifactsBucketName
+            - Name: CUSTOM_TRACKS_MANIFEST
+              Value: !Ref CustomTracksManifest
+          Secrets:
+            - Name: DISCORD_TOKEN
+              ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/discord-bot-token"
+            - Name: LAVALINK_PASSWORD
+              ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/lavalink-password"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EcsLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: bot
+
+  # --------------------------------------------------------------------------
+  # $0/mo Launcher Lambda (Discord HTTP Interactions + Hourly Watchdog)
+  # --------------------------------------------------------------------------
+  LauncherLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-launcher"
+      RetentionInDays: 7
+
+  LauncherRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Allows Launcher Lambda to start/stop the Timinem Fargate task and sync commands.
+        must: Restrict PassRole to TaskExecutionRole and TaskRole for ecs-tasks.amazonaws.com.
+    Properties:
+      Path: /timinem/
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: LauncherLogs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "${LauncherLogGroup.Arn}:*"
+        - PolicyName: LauncherSsmToken
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/launcher-bot-token"
+        - PolicyName: LauncherEcsControl
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ecs:ListTasks
+                  - ecs:DescribeTasks
+                  - ecs:StopTask
+                Resource: "*"
+                Condition:
+                  ArnEquals:
+                    ecs:cluster: !GetAtt EcsCluster.Arn
+              - Effect: Allow
+                Action:
+                  - ecs:RunTask
+                Resource: !Ref MusicTaskDefinition
+              - Effect: Allow
+                Action:
+                  - iam:PassRole
+                Resource:
+                  - !GetAtt TaskExecutionRole.Arn
+                  - !GetAtt TaskRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
+
+  LauncherFunction:
+    Type: AWS::Lambda::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Serverless control plane handling /startup, /status, /shutdown, and max-runtime checks.
+        must: Use python3.14 arm64 with zero third-party layers.
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-launcher"
+      Runtime: python3.14
+      Architectures:
+        - arm64
+      Handler: handler.lambda_handler
+      Role: !GetAtt LauncherRole.Arn
+      MemorySize: 256
+      Timeout: 15
+      Code:
+        S3Bucket: !Ref ArtifactsBucketName
+        S3Key: !Ref LauncherCodeS3Key
+      LoggingConfig:
+        LogGroup: !Ref LauncherLogGroup
+      Environment:
+        Variables:
+          LAUNCHER_APP_ID: !Ref LauncherAppId
+          LAUNCHER_PUBLIC_KEY: !Ref LauncherPublicKey
+          LAUNCHER_TOKEN_PARAM: /timinem/launcher-bot-token
+          ECS_CLUSTER_ARN: !GetAtt EcsCluster.Arn
+          ECS_TASK_DEFINITION: !Ref MusicTaskDefinition
+          ECS_TASK_FAMILY: !Sub "${AWS::StackName}"
+          ECS_SUBNET_IDS: !Sub "${PublicSubnetA},${PublicSubnetB}"
+          ECS_SECURITY_GROUP_ID: !GetAtt TaskSecurityGroup.GroupId
+          MAX_RUNTIME_HOURS: !Sub "${MaxRuntimeHours}"
+
+  LauncherFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt LauncherFunction.Arn
+      AuthType: NONE
+
+  LauncherFunctionUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LauncherFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  LauncherInvokeViaUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LauncherFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  MaxRuntimeWatchdogRule:
+    Type: AWS::Events::Rule
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Hard safety ceiling that stops any Fargate task exceeding MaxRuntimeHours.
+        must: Remain independent of the bot container in case the bot process deadlocks.
+    Properties:
+      Name: !Sub "${AWS::StackName}-max-runtime-watchdog"
+      ScheduleExpression: rate(1 hour)
+      State: ENABLED
+      Targets:
+        - Id: LauncherWatchdogTarget
+          Arn: !GetAtt LauncherFunction.Arn
+
+  WatchdogInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref LauncherFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt MaxRuntimeWatchdogRule.Arn
+      SourceAccount: !Ref AWS::AccountId
+
+  LauncherCommandsRegistration:
+    Type: Custom::DiscordSlashCommands
+    DependsOn:
+      - LauncherFunctionUrlPermission
+      - LauncherInvokeViaUrlPermission
+    Properties:
+      ServiceToken: !GetAtt LauncherFunction.Arn
+      CodeS3Key: !Ref LauncherCodeS3Key
+      LauncherAppId: !Ref LauncherAppId
+
+Outputs:
+  LauncherInteractionsUrl:
+    Description: Set this as the Interactions Endpoint URL in the Timinem Launcher Discord app.
+    Value: !GetAtt LauncherFunctionUrl.FunctionUrl
+  EcsClusterArn:
+    Description: ARN of the Timinem ECS cluster.
+    Value: !GetAtt EcsCluster.Arn
+  MusicTaskDefinitionArn:
+    Description: ARN of the ARM64 Fargate task definition.
+    Value: !Ref MusicTaskDefinition

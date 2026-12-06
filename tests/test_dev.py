@@ -22,7 +22,7 @@ def test_dev_up_down_logs_and_check() -> None:
         ["docker", "compose", "up", "-d", "--wait", "yt-cipher", "lavalink"],
         ["docker", "compose", "down"],
         ["docker", "compose", "logs", "-f", "yt-cipher", "lavalink"],
-        [sys.executable, "-m", "ruff", "check", "src", "tests"],
+        [sys.executable, "-m", "ruff", "check", "src", "launcher", "scripts", "tests"],
         [sys.executable, "-m", "pytest", "-v"],
     ]
 

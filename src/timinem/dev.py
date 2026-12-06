@@ -48,7 +48,10 @@ def dispatch(args: argparse.Namespace, *, runner: Runner = _default_runner) -> i
         return _run_step([sys.executable, "-m", "timinem"], runner)
 
     if cmd == "check":
-        ruff_rc = _run_step([sys.executable, "-m", "ruff", "check", "src", "tests"], runner)
+        ruff_rc = _run_step(
+            [sys.executable, "-m", "ruff", "check", "src", "launcher", "scripts", "tests"],
+            runner,
+        )
         if ruff_rc != 0:
             return ruff_rc
         return _run_step([sys.executable, "-m", "pytest", "-v"], runner)
