@@ -11,7 +11,13 @@ Parameters:
   GitHubRepo:
     Type: String
     Default: samalash/Timinem
-    Description: GitHub repository (owner/repo) allowed to deploy main via OIDC.
+    Description: GitHub repository (owner/repo) allowed to deploy main via OIDC (legacy format).
+  GitHubOidcSub:
+    Type: String
+    Default: ""
+    Description: >-
+      Exact GitHub OIDC sub claim (required for repos created after July 15, 2026, e.g.
+      repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main). Leave blank for legacy format.
   CreateGitHubOidcProvider:
     Type: String
     Default: "true"
@@ -24,6 +30,7 @@ Parameters:
 
 Conditions:
   ShouldCreateOidcProvider: !Equals [!Ref CreateGitHubOidcProvider, "true"]
+  HasExplicitOidcSub: !Not [!Equals [!Ref GitHubOidcSub, ""]]
 
 Resources:
   ArtifactsBucket:
@@ -162,7 +169,10 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
+                token.actions.githubusercontent.com:sub: !If
+                  - HasExplicitOidcSub
+                  - !Ref GitHubOidcSub
+                  - !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
       Policies:
         - PolicyName: EcrPush
           PolicyDocument:
