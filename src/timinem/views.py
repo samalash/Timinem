@@ -12,6 +12,43 @@ if TYPE_CHECKING:
     from timinem.player import TiminemPlayer
 
 TRACKS_PER_PAGE = 10
+MAX_DESCRIPTION_CHARS = 4000
+MAX_TITLE_CHARS = 70
+
+
+def _format_track_title(raw_title: str, max_len: int = MAX_TITLE_CHARS) -> str:
+    """Normalize whitespace, truncate long titles, and escape markdown brackets."""
+    collapsed = " ".join(raw_title.split())
+    if len(collapsed) > max_len:
+        collapsed = f"{collapsed[: max_len - 1].rstrip()}…"
+    return collapsed.replace("[", "\\[").replace("]", "\\]")
+
+
+def _join_lines_within_limit(lines: list[str], limit: int = MAX_DESCRIPTION_CHARS) -> str:
+    """Join lines without ever slicing mid-line or mid-markdown link."""
+    kept: list[str] = []
+    total = 0
+    for line in lines:
+        sep = 1 if kept else 0
+        if total + sep + len(line) > limit:
+            break
+        kept.append(line)
+        total += sep + len(line)
+    return "\n".join(kept)
+
+
+def _format_track_line(track: object, *, index_1based: int | None = None) -> str:
+    """Format a track as a single Discord markdown line with optional 1-based numbering."""
+    length = getattr(track, "length", None)
+    is_stream = bool(getattr(track, "is_stream", False))
+    dur = format_duration(length, is_stream=is_stream)
+    title = _format_track_title(_display_title(track))
+    uri = getattr(track, "uri", None)
+
+    prefix = f"**{index_1based}.** " if index_1based is not None else ""
+    if uri:
+        return f"{prefix}[{title}]({uri}) (`{dur}`)"
+    return f"{prefix}`{title}` (`{dur}`)"
 
 
 def build_queue_embed(player: TiminemPlayer, page: int = 1) -> tuple[discord.Embed, int, int]:
@@ -19,33 +56,27 @@ def build_queue_embed(player: TiminemPlayer, page: int = 1) -> tuple[discord.Emb
     upcoming = list(player.queue)
     page_items, current_page, total_pages = slice_page(upcoming, page, per_page=TRACKS_PER_PAGE)
 
-    embed = discord.Embed(title="Music Queue", color=discord.Color.blurple())
-    if player.current is not None:
-        current_duration = format_duration(
-            player.current.length, is_stream=player.current.is_stream
-        )
-        current_title = _display_title(player.current)
-        if player.current.uri:
-            now_playing = f"[{current_title}]({player.current.uri}) (`{current_duration}`)"
-        else:
-            now_playing = f"`{current_title}` (`{current_duration}`)"
-        embed.add_field(name="Now Playing", value=now_playing, inline=False)
-    else:
-        embed.add_field(name="Now Playing", value="Nothing currently playing.", inline=False)
-
     if page_items:
         start_num = (current_page - 1) * TRACKS_PER_PAGE + 1
-        lines = []
-        for offset, track in enumerate(page_items):
-            dur = format_duration(track.length, is_stream=track.is_stream)
-            title = _display_title(track)
-            if track.uri:
-                lines.append(f"**{start_num + offset}.** [{title}]({track.uri}) (`{dur}`)")
-            else:
-                lines.append(f"**{start_num + offset}.** `{title}` (`{dur}`)")
-        embed.add_field(name="Up Next", value="\n".join(lines)[:1024], inline=False)
+        lines = [
+            _format_track_line(track, index_1based=start_num + offset)
+            for offset, track in enumerate(page_items)
+        ]
+        description = _join_lines_within_limit(["**Up Next**", *lines], limit=MAX_DESCRIPTION_CHARS)
     else:
-        embed.add_field(name="Up Next", value="Queue is empty.", inline=False)
+        description = "**Up Next**\nQueue is empty."
+
+    embed = discord.Embed(
+        title="Music Queue",
+        description=description,
+        color=discord.Color.blurple(),
+    )
+
+    if player.current is not None:
+        now_playing = _format_track_line(player.current)
+        embed.add_field(name="Now Playing", value=now_playing[:1024], inline=False)
+    else:
+        embed.add_field(name="Now Playing", value="Nothing currently playing.", inline=False)
 
     total_ms = sum(t.length for t in upcoming if not t.is_stream and t.length)
     embed.set_footer(
