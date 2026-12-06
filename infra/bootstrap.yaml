@@ -260,8 +260,10 @@ Resources:
                   - ecs:DeregisterTaskDefinition
                   - ecs:DescribeClusters
                   - ecs:DescribeTaskDefinition
+                  - ecs:ListTagsForResource
                   - ecs:RegisterTaskDefinition
                   - ecs:TagResource
+                  - ecs:UntagResource
                 Resource: "*"
               - Effect: Allow
                 Action:
@@ -271,10 +273,14 @@ Resources:
                   - lambda:DeleteFunction
                   - lambda:DeleteFunctionUrlConfig
                   - lambda:GetFunction
+                  - lambda:GetFunctionConfiguration
                   - lambda:GetFunctionUrlConfig
+                  - lambda:GetPolicy
                   - lambda:InvokeFunction
+                  - lambda:ListTags
                   - lambda:RemovePermission
                   - lambda:TagResource
+                  - lambda:UntagResource
                   - lambda:UpdateFunctionCode
                   - lambda:UpdateFunctionConfiguration
                   - lambda:UpdateFunctionUrlConfig
@@ -283,16 +289,24 @@ Resources:
                 Action:
                   - events:DeleteRule
                   - events:DescribeRule
+                  - events:ListTargetsByRule
                   - events:PutRule
                   - events:PutTargets
                   - events:RemoveTargets
                 Resource: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/timinem-*"
               - Effect: Allow
                 Action:
+                  - logs:DescribeLogGroups
+                Resource: "*"
+              - Effect: Allow
+                Action:
                   - logs:CreateLogGroup
                   - logs:DeleteLogGroup
-                  - logs:DescribeLogGroups
+                  - logs:DeleteRetentionPolicy
+                  - logs:ListTagsForResource
                   - logs:PutRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
                 Resource:
                   - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/timinem*"
                   - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/timinem*"
@@ -305,8 +319,12 @@ Resources:
                   - iam:DetachRolePolicy
                   - iam:GetRole
                   - iam:GetRolePolicy
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRolePolicies
                   - iam:PutRolePolicy
                   - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
                 Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/timinem/*"
               - Effect: Allow
                 Action:
