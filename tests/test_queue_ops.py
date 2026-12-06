@@ -1,0 +1,64 @@
+"""Unit tests for 1-based queue operations, pagination, and duration formatting."""
+
+import pytest
+
+from timinem.queue_ops import (
+    format_duration,
+    move_item,
+    normalize_index,
+    remove_item,
+    slice_page,
+    swap_items,
+)
+
+
+def test_format_duration_variants() -> None:
+    assert format_duration(None) == "00:00"
+    assert format_duration(0) == "00:00"
+    assert format_duration(70_000) == "01:10"
+    assert format_duration(3_661_000) == "1:01:01"
+    assert format_duration(123_000, is_stream=True) == "LIVE"
+
+
+def test_normalize_index_validation() -> None:
+    assert normalize_index(1, 3) == 0
+    assert normalize_index(3, 3) == 2
+
+    with pytest.raises(ValueError, match="empty"):
+        normalize_index(1, 0)
+
+    with pytest.raises(ValueError, match="between 1 and 3"):
+        normalize_index(4, 3)
+
+
+def test_move_swap_and_remove_items() -> None:
+    tracks = ["a", "b", "c", "d"]
+
+    moved_list, moved = move_item(tracks, 4, 2)
+    assert moved == "d"
+    assert moved_list == ["a", "d", "b", "c"]
+    assert tracks == ["a", "b", "c", "d"]
+
+    swapped_list, first, second = swap_items(tracks, 1, 3)
+    assert (first, second) == ("a", "c")
+    assert swapped_list == ["c", "b", "a", "d"]
+
+    removed_list, removed = remove_item(tracks, 2)
+    assert removed == "b"
+    assert removed_list == ["a", "c", "d"]
+
+
+def test_slice_page_clamps_bounds() -> None:
+    items = [f"song-{i}" for i in range(1, 24)]
+
+    page1, cur1, total1 = slice_page(items, 1, per_page=10)
+    assert (cur1, total1) == (1, 3)
+    assert len(page1) == 10
+    assert page1[0] == "song-1"
+
+    page_high, cur_high, total_high = slice_page(items, 99, per_page=10)
+    assert (cur_high, total_high) == (3, 3)
+    assert page_high == ["song-21", "song-22", "song-23"]
+
+    empty_items, cur_empty, total_empty = slice_page([], 5, per_page=10)
+    assert (empty_items, cur_empty, total_empty) == ([], 1, 1)

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "timinem"
+version = "2.0.0"
+description = "Discord music bot powered by discord.py, Wavelink, and Lavalink v4"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.35.0",
+    "discord.py>=2.7.0",
+    "python-dotenv>=1.0.0",
+    "wavelink>=3.5.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.9.0",
+]
+
+[project.scripts]
+timinem = "timinem.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/timinem"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

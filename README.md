@@ -1,0 +1,88 @@
+# Timinem
+
+A Discord music bot built with **`discord.py`**, **`Wavelink`**, and **`Lavalink v4`**, featuring isolated per-guild playback queues, YouTube search/video/playlist support, DAVE E2EE voice support, and automatic idle teardown.
+
+## Architecture
+
+Unlike v1 (where `/play` managed playback and looping inside a single command handler), v2 separates Discord command handling from audio streaming and voice lifecycle events:
+
+```mermaid
+flowchart LR
+    U[Discord User] -->|/play, /queue, /skip...| B[TiminemBot - discord.py]
+    B -->|REST / WebSocket| L[Lavalink v4.2+ Container]
+    L -->|youtube-source plugin / OAuth2| YT[YouTube / Audio Sources]
+    L -->|DAVE E2EE UDP Audio| VC[Discord Voice Channel]
+    B -->|Per-guild TiminemPlayer| P1[Guild A Queue & Idle Timer]
+    B -->|Per-guild TiminemPlayer| P2[Guild B Queue & Idle Timer]
+```
+
+- **Per-guild isolation (`TiminemPlayer`):** Every Discord server gets its own `wavelink.Player` subclass with independent queue, loop mode (`OFF`, `SONG`, `QUEUE`), and inactivity timer.
+- **Event-driven playback:** `Wavelink` (`AutoPlayMode.partial`) and `MusicCog` event listeners (`on_wavelink_track_start`, `on_wavelink_track_end`, `on_voice_state_update`) advance tracks and schedule idle disconnects asynchronously—`/play` simply enqueues tracks and returns immediately.
+- **Lavalink v4.2+ audio node:** Runs in its own container (`ghcr.io/lavalink-devs/lavalink:4`) with `dev.lavalink.youtube:youtube-plugin` and native DAVE voice encryption.
+
+## Slash Commands
+
+| Command | Description |
+| :--- | :--- |
+| `/play <song>` | Plays a YouTube search query, video link, playlist link, or configured custom track |
+| `/pause` / `/unpause` | Pauses or resumes playback |
+| `/skip` / `/skipto <pos>` | Skips the current track or jumps to a 1-based queue position |
+| `/stop` / `/clear` | Stops playback and clears the queue, or clears upcoming tracks only |
+| `/queue` | Displays a paginated embed of Now Playing + upcoming tracks |
+| `/loop <song\|queue\|off>` | Sets loop mode |
+| `/shuffle` | Shuffles upcoming tracks in the queue |
+| `/move` / `/swap` / `/remove` | Reorders or removes queued tracks by 1-based position |
+| `/join` / `/leave` | Joins or leaves your voice channel |
+| `/ping` | Checks bot gateway latency |
+| `/shutdown` | Gracefully shuts down the bot (Manage Server or owner) |
+
+## Local Development (`uv` + Docker)
+
+### Prerequisites
+- [uv](https://docs.astral.sh/uv/) (Python 3.14)
+- Docker Desktop (for Lavalink v4)
+
+### Quick Start
+
+1. Copy `.env.example` to `.env` and fill in `DISCORD_TOKEN` and `LAVALINK_PASSWORD` (optionally set `SYNC_GUILD_ID` for instant command registration in a test server):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Start Lavalink v4 in Docker:
+   ```powershell
+   docker compose up -d lavalink
+   ```
+
+3. Run Timinem locally with `uv`:
+   ```powershell
+   uv sync
+   uv run timinem
+   ```
+
+To run both Lavalink and the bot inside Docker together:
+```powershell
+docker compose --profile full up --build
+```
+
+## Optional Private Custom Tracks
+
+To trigger private audio files without storing assets in git, place audio files in a gitignored folder outside the repo (for example `../private-assets/`) and point `CUSTOM_TRACKS_MANIFEST` in `.env` to a local JSON file (or inline JSON):
+
+```json
+{
+  "custom trigger": {
+    "title": "Display Title",
+    "local_file": "example.mp3"
+  }
+}
+```
+
+When deploying to AWS, `s3_key` + `CUSTOM_TRACKS_S3_BUCKET` can be configured to generate short-lived S3 presigned URLs instead of reading local disk.
+
+## Running Tests & Lint
+
+```powershell
+uv run ruff check src tests
+uv run pytest -v
+```
