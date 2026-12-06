@@ -11,7 +11,13 @@ Parameters:
   GitHubRepo:
     Type: String
     Default: samalash/Timinem
-    Description: GitHub repository (owner/repo) allowed to deploy main via OIDC.
+    Description: GitHub repository (owner/repo) allowed to deploy main via OIDC (legacy format).
+  GitHubOidcSub:
+    Type: String
+    Default: ""
+    Description: >-
+      Exact GitHub OIDC sub claim (required for repos created after July 15, 2026, e.g.
+      repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main). Leave blank for legacy format.
   CreateGitHubOidcProvider:
     Type: String
     Default: "true"
@@ -21,11 +27,31 @@ Parameters:
     Type: String
     Default: ""
     Description: Existing GitHub OIDC provider ARN when CreateGitHubOidcProvider is false.
+  CreateEcsServiceLinkedRole:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Set to false if the AWS project already has AWSServiceRoleForECS.
 
 Conditions:
   ShouldCreateOidcProvider: !Equals [!Ref CreateGitHubOidcProvider, "true"]
+  HasExplicitOidcSub: !Not [!Equals [!Ref GitHubOidcSub, ""]]
+  ShouldCreateEcsServiceLinkedRole: !Equals [!Ref CreateEcsServiceLinkedRole, "true"]
 
 Resources:
+  EcsServiceLinkedRole:
+    Type: AWS::IAM::ServiceLinkedRole
+    Condition: ShouldCreateEcsServiceLinkedRole
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Required once per AWS project before ECS Fargate RunTask can provision tasks.
+        must: Create only when AWSServiceRoleForECS does not already exist and retain across stack deletes.
+    Properties:
+      AWSServiceName: ecs.amazonaws.com
+      Description: Service-linked role for Amazon ECS Fargate tasks
+
   ArtifactsBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
@@ -162,7 +188,10 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
+                token.actions.githubusercontent.com:sub: !If
+                  - HasExplicitOidcSub
+                  - !Ref GitHubOidcSub
+                  - !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
       Policies:
         - PolicyName: EcrPush
           PolicyDocument:
@@ -250,8 +279,10 @@ Resources:
                   - ecs:DeregisterTaskDefinition
                   - ecs:DescribeClusters
                   - ecs:DescribeTaskDefinition
+                  - ecs:ListTagsForResource
                   - ecs:RegisterTaskDefinition
                   - ecs:TagResource
+                  - ecs:UntagResource
                 Resource: "*"
               - Effect: Allow
                 Action:
@@ -261,10 +292,14 @@ Resources:
                   - lambda:DeleteFunction
                   - lambda:DeleteFunctionUrlConfig
                   - lambda:GetFunction
+                  - lambda:GetFunctionConfiguration
                   - lambda:GetFunctionUrlConfig
+                  - lambda:GetPolicy
                   - lambda:InvokeFunction
+                  - lambda:ListTags
                   - lambda:RemovePermission
                   - lambda:TagResource
+                  - lambda:UntagResource
                   - lambda:UpdateFunctionCode
                   - lambda:UpdateFunctionConfiguration
                   - lambda:UpdateFunctionUrlConfig
@@ -273,16 +308,24 @@ Resources:
                 Action:
                   - events:DeleteRule
                   - events:DescribeRule
+                  - events:ListTargetsByRule
                   - events:PutRule
                   - events:PutTargets
                   - events:RemoveTargets
                 Resource: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/timinem-*"
               - Effect: Allow
                 Action:
+                  - logs:DescribeLogGroups
+                Resource: "*"
+              - Effect: Allow
+                Action:
                   - logs:CreateLogGroup
                   - logs:DeleteLogGroup
-                  - logs:DescribeLogGroups
+                  - logs:DeleteRetentionPolicy
+                  - logs:ListTagsForResource
                   - logs:PutRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
                 Resource:
                   - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/timinem*"
                   - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/timinem*"
@@ -295,8 +338,12 @@ Resources:
                   - iam:DetachRolePolicy
                   - iam:GetRole
                   - iam:GetRolePolicy
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRolePolicies
                   - iam:PutRolePolicy
                   - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
                 Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/timinem/*"
               - Effect: Allow
                 Action:
