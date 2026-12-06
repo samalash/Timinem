@@ -23,6 +23,7 @@ dev = [
 
 [project.scripts]
 timinem = "timinem.__main__:main"
+dev = "timinem.dev:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/timinem"]

@@ -49,15 +49,18 @@ flowchart LR
    Copy-Item .env.example .env
    ```
 
-2. Start Lavalink v4 in Docker:
+2. Start everything in one command (boots `yt-cipher` + `lavalink`, waits until healthy, runs the bot, and runs `docker compose down` automatically when you press `Ctrl+C`):
    ```powershell
-   docker compose up -d lavalink
+   uv run dev run
    ```
 
-3. Run Timinem locally with `uv`:
+   Or control each step individually (`Makefile` targets match the same names if `make` is installed):
    ```powershell
-   uv sync
-   uv run timinem
+   uv run dev up      # Start yt-cipher + lavalink in Docker (detached)
+   uv run dev bot     # Run the bot locally against running Lavalink
+   uv run dev logs    # Follow yt-cipher + lavalink logs
+   uv run dev down    # Stop and remove Docker Compose containers
+   uv run dev check   # Run ruff lint and pytest
    ```
 
 To run both Lavalink and the bot inside Docker together:
