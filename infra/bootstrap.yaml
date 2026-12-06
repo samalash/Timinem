@@ -27,12 +27,31 @@ Parameters:
     Type: String
     Default: ""
     Description: Existing GitHub OIDC provider ARN when CreateGitHubOidcProvider is false.
+  CreateEcsServiceLinkedRole:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Set to false if the AWS project already has AWSServiceRoleForECS.
 
 Conditions:
   ShouldCreateOidcProvider: !Equals [!Ref CreateGitHubOidcProvider, "true"]
   HasExplicitOidcSub: !Not [!Equals [!Ref GitHubOidcSub, ""]]
+  ShouldCreateEcsServiceLinkedRole: !Equals [!Ref CreateEcsServiceLinkedRole, "true"]
 
 Resources:
+  EcsServiceLinkedRole:
+    Type: AWS::IAM::ServiceLinkedRole
+    Condition: ShouldCreateEcsServiceLinkedRole
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Required once per AWS project before ECS Fargate RunTask can provision tasks.
+        must: Create only when AWSServiceRoleForECS does not already exist and retain across stack deletes.
+    Properties:
+      AWSServiceName: ecs.amazonaws.com
+      Description: Service-linked role for Amazon ECS Fargate tasks
+
   ArtifactsBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
