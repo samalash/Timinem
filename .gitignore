@@ -1,4 +1,33 @@
-node_modules
+# Secrets & local config
 .env
+.env.*
+!.env.example
 config.json
 play-dl_cookies.js
+cookies*.txt
+.data/
+data.json
+private-assets/
+
+# Node.js
+node_modules/
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Lavalink & logs
+lavalink/plugins/
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
