@@ -1,0 +1,50 @@
+services:
+  yt-cipher:
+    image: ghcr.io/kikkia/yt-cipher:master
+    container_name: timinem-yt-cipher
+    restart: unless-stopped
+    environment:
+      API_TOKEN: "${YT_CIPHER_TOKEN:-local-cipher-token}"
+      OVERRIDE_SCRIPT_VARIANT: "IAS"
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    container_name: timinem-lavalink
+    restart: unless-stopped
+    depends_on:
+      - yt-cipher
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx384m"
+      LAVALINK_PASSWORD: "${LAVALINK_PASSWORD:-youshallnotpass}"
+      YT_CIPHER_URL: "http://yt-cipher:8001"
+      YT_CIPHER_TOKEN: "${YT_CIPHER_TOKEN:-local-cipher-token}"
+      YOUTUBE_OAUTH_ENABLED: "${YOUTUBE_OAUTH_ENABLED:-false}"
+      YOUTUBE_OAUTH_REFRESH_TOKEN: "${YOUTUBE_OAUTH_REFRESH_TOKEN:-}"
+      YOUTUBE_OAUTH_SKIP_INIT: "${YOUTUBE_OAUTH_SKIP_INIT:-true}"
+    ports:
+      - "127.0.0.1:2333:2333"
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
+      - ${CUSTOM_TRACKS_DIR:-../private-assets}:/opt/Lavalink/custom_tracks:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --header='Authorization: '\"$LAVALINK_PASSWORD\" http://127.0.0.1:2333/version || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["full"]
+    depends_on:
+      lavalink:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      LAVALINK_URI: "http://lavalink:2333"
+      CUSTOM_TRACKS_LAVALINK_ROOT: "/opt/Lavalink/custom_tracks"
+    volumes:
+      - ${CUSTOM_TRACKS_DIR:-../private-assets}:/opt/timinem/private-assets:ro
