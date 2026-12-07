@@ -12,7 +12,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from timinem.player import TiminemPlayer
-from timinem.queue_ops import format_duration
+from timinem.queue_ops import format_duration, track_display_title, track_display_uri
 from timinem.views import QueueView, build_queue_embed
 
 if TYPE_CHECKING:
@@ -138,7 +138,7 @@ class MusicCog(commands.Cog):
         logger.info(
             "Guild %s started track: %s",
             player.guild.id if player.guild else "unknown",
-            payload.track.title,
+            track_display_title(payload.track),
         )
 
     @commands.Cog.listener()
@@ -165,10 +165,11 @@ class MusicCog(commands.Cog):
         guild_id = player.guild.id if player and player.guild else "unknown"
         raw_message = payload.exception.get("message") or payload.exception.get("cause") or ""
         summary = raw_message.splitlines()[0].strip() if raw_message else "Unknown playback error."
+        track_title = track_display_title(payload.track)
         logger.warning(
             "Track exception in guild %s for %s: %s",
             guild_id,
-            payload.track.title,
+            track_title,
             summary,
         )
 
@@ -177,7 +178,7 @@ class MusicCog(commands.Cog):
         channel = self.bot.get_channel(player.text_channel_id)
         if isinstance(channel, discord.abc.Messageable):
             with contextlib.suppress(discord.HTTPException):
-                await channel.send(f":x: Could not play `{payload.track.title}`: {summary}")
+                await channel.send(f":x: Could not play `{track_title}`: {summary}")
 
     @commands.Cog.listener()
     async def on_wavelink_inactive_player(self, player: TiminemPlayer) -> None:
@@ -295,7 +296,7 @@ class MusicCog(commands.Cog):
                 results = await wavelink.Pool.fetch_tracks(identifier)
                 if isinstance(results, list):
                     for track in results:
-                        track.extras = {"title_override": custom.title}
+                        track.extras = {"title_override": custom.title, "hide_uri": True}
             else:
                 results = await wavelink.Playable.search(song, source=wavelink.TrackSource.YouTube)
         except Exception as exc:
@@ -328,12 +329,9 @@ class MusicCog(commands.Cog):
 
         track = results[0]
         dur = format_duration(track.length, is_stream=track.is_stream)
-        title = (
-            str(getattr(track.extras, "title_override", "") or track.title)
-            if hasattr(track, "extras")
-            else track.title
-        )
-        link = f" ({track.uri})" if track.uri else ""
+        title = track_display_title(track)
+        uri = track_display_uri(track)
+        link = f" ({uri})" if uri else ""
 
         if not was_playing:
             await player.play(track)
@@ -386,7 +384,7 @@ class MusicCog(commands.Cog):
             )
             return
 
-        current_title = player.current.title if player.current else "Current track"
+        current_title = track_display_title(player.current, fallback="Current track")
         await player.skip(force=True)
         await interaction.response.send_message(f"Skipped `{current_title}`.")
 
@@ -407,7 +405,7 @@ class MusicCog(commands.Cog):
 
         await player.play(target, replace=True)
         await interaction.response.send_message(
-            f"Skipped to position **{song_position}**: `{target.title}`."
+            f"Skipped to position **{song_position}**: `{track_display_title(target)}`."
         )
 
     @app_commands.command(name="stop", description="Stops the current song and clears the queue.")
@@ -505,7 +503,8 @@ class MusicCog(commands.Cog):
             return
 
         await interaction.response.send_message(
-            f"Moved `{moved.title}` from position **{current_position}** to **{new_position}**."
+            f"Moved `{track_display_title(moved)}` from position **{current_position}** "
+            f"to **{new_position}**."
         )
 
     @app_commands.command(name="swap", description="Swaps two songs in the queue.")
@@ -530,7 +529,8 @@ class MusicCog(commands.Cog):
             return
 
         await interaction.response.send_message(
-            f"Swapped **{first_song}** (`{first.title}`) and **{second_song}** (`{second.title}`)."
+            f"Swapped **{first_song}** (`{track_display_title(first)}`) and "
+            f"**{second_song}** (`{track_display_title(second)}`)."
         )
 
     @app_commands.command(name="remove", description="Removes a specified song from the queue.")
@@ -549,7 +549,7 @@ class MusicCog(commands.Cog):
             return
 
         await interaction.response.send_message(
-            f"Removed `{removed.title}` from position **{song_position}**."
+            f"Removed `{track_display_title(removed)}` from position **{song_position}**."
         )
 
     @app_commands.command(name="shutdown", description="Gracefully shuts down the bot instance.")

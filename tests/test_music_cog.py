@@ -28,9 +28,8 @@ def _run_sync[T](coro: Coroutine[Any, Any, T]) -> T:
 class _FakeMember:
     id: int
     bot: bool = False
-
-
     guild: _FakeGuild | None = None
+    voice: Any = None
 
 
 class _FakeChannel:
@@ -58,6 +57,23 @@ class _FakeBot:
         self.activity_touches += 1
 
 
+class _FakeResponse:
+    def __init__(self) -> None:
+        self.messages: list[tuple[str, bool]] = []
+
+    async def send_message(
+        self, content: str = "", *, ephemeral: bool = False, **_kwargs: Any
+    ) -> None:
+        self.messages.append((content, ephemeral))
+
+
+class _FakeInteraction:
+    def __init__(self, guild: _FakeGuild, user: Any) -> None:
+        self.guild = guild
+        self.user = user
+        self.response = _FakeResponse()
+
+
 class _FakePlayer:
     def __init__(
         self,
@@ -79,6 +95,15 @@ class _FakePlayer:
         self.schedule_calls: list[float] = []
         self.current: Any = None
         self.position = 0
+        self.skip_calls: list[bool] = []
+        self.seek_calls: list[int] = []
+
+    async def skip(self, *, force: bool = False) -> None:
+        self.skip_calls.append(force)
+
+    async def seek(self, position: int = 0, /) -> None:
+        self.seek_calls.append(position)
+        self.position = position
 
     def mark_active(self) -> None:
         self.mark_active_calls += 1
@@ -210,3 +235,25 @@ def test_player_has_pending_inactivity_disconnect_property() -> None:
 
     player._inactivity_task = cast(Any, SimpleNamespace(done=lambda: True))
     assert player.has_pending_inactivity_disconnect is False
+
+
+def test_skip_uses_title_override_for_custom_tracks(monkeypatch: Any) -> None:
+    monkeypatch.setattr(discord, "Member", _FakeMember)
+    bot = _FakeBot()
+    cog = MusicCog(cast(Any, bot))
+    channel = _FakeChannel(10, [_FakeMember(999, bot=True), _FakeMember(42, bot=False)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=channel, playing=True)
+    player.current = SimpleNamespace(
+        title="Unknown title",
+        extras=SimpleNamespace(title_override="Custom Track", hide_uri=True),
+    )
+    guild.voice_client = player
+
+    user = _FakeMember(42, bot=False, voice=SimpleNamespace(channel=channel))
+    interaction = _FakeInteraction(guild, user)
+
+    _run_sync(cog.skip.callback(cog, cast(discord.Interaction, interaction)))
+
+    assert player.skip_calls == [True]
+    assert interaction.response.messages == [("Skipped `Custom Track`.", False)]

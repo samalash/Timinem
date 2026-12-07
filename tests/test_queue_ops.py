@@ -1,5 +1,7 @@
 """Unit tests for 1-based queue operations, pagination, and duration formatting."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from timinem.queue_ops import (
@@ -9,6 +11,8 @@ from timinem.queue_ops import (
     remove_item,
     slice_page,
     swap_items,
+    track_display_title,
+    track_display_uri,
 )
 
 
@@ -62,3 +66,45 @@ def test_slice_page_clamps_bounds() -> None:
 
     empty_items, cur_empty, total_empty = slice_page([], 5, per_page=10)
     assert (empty_items, cur_empty, total_empty) == ([], 1, 1)
+
+
+def test_track_display_title_and_uri() -> None:
+    assert track_display_title(None) == "Unknown track"
+    assert track_display_title(None, fallback="Current track") == "Current track"
+    assert track_display_title(SimpleNamespace(title="Regular Song")) == "Regular Song"
+    assert (
+        track_display_title(
+            SimpleNamespace(
+                title="Unknown title",
+                extras=SimpleNamespace(title_override="Custom Intro"),
+            )
+        )
+        == "Custom Intro"
+    )
+    assert track_display_title(
+        SimpleNamespace(title="Unknown title", extras={"title_override": "Dict Override"})
+    ) == "Dict Override"
+
+    assert track_display_uri(None) is None
+    assert (
+        track_display_uri(SimpleNamespace(uri="https://www.youtube.com/watch?v=abc"))
+        == "https://www.youtube.com/watch?v=abc"
+    )
+    assert (
+        track_display_uri(
+            SimpleNamespace(
+                uri="https://private-bucket.s3.invalid/secret.mp3",
+                extras=SimpleNamespace(hide_uri=True),
+            )
+        )
+        is None
+    )
+    assert (
+        track_display_uri(
+            SimpleNamespace(
+                uri="/opt/Lavalink/custom_tracks/intro.mp3",
+                extras={"hide_uri": True},
+            )
+        )
+        is None
+    )
