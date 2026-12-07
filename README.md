@@ -61,6 +61,7 @@ flowchart LR
    uv run dev bot     # Run the bot locally against running Lavalink
    uv run dev logs    # Follow yt-cipher + lavalink logs
    uv run dev down    # Stop and remove Docker Compose containers
+   uv run dev clear-commands [guild_id ...]  # Clear guild-scoped commands (defaults to SYNC_GUILD_ID)
    uv run dev check   # Run ruff lint and pytest
    ```
 
