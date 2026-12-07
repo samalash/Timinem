@@ -35,7 +35,7 @@ flowchart LR
 | `/move` / `/swap` / `/remove` | Reorders or removes queued tracks by 1-based position |
 | `/join` / `/leave` | Joins or leaves your voice channel |
 | `/ping` | Checks bot gateway latency |
-| `/shutdown` | Gracefully shuts down the bot (Manage Server or owner) |
+| `/shutdown` | Shuts down Timinem (Manage Server or owner) |
 
 ## Local Development (`uv` + Docker)
 

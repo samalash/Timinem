@@ -657,7 +657,7 @@ class MusicCog(commands.Cog):
             f"Removed `{track_display_title(removed)}` from position **{song_position}**."
         )
 
-    @app_commands.command(name="shutdown", description="Gracefully shuts down the bot instance.")
+    @app_commands.command(name="shutdown", description="Shuts down Timinem.")
     @app_commands.default_permissions(manage_guild=True)
     async def shutdown(self, interaction: discord.Interaction) -> None:
         is_admin = isinstance(interaction.user, discord.Member) and (
@@ -670,5 +670,5 @@ class MusicCog(commands.Cog):
             )
             return
 
-        await interaction.response.send_message("Shutting down Timinem gracefully...")
+        await interaction.response.send_message("Shutting down Timinem...")
         await self.bot.shutdown_gracefully()
