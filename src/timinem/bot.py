@@ -83,9 +83,7 @@ class TiminemBot(commands.Bot):
 
     async def on_ready(self) -> None:
         logger.info("Logged in as %s.", self.user)
-        await self.change_presence(
-            activity=discord.Activity(type=discord.ActivityType.watching, name="you sleep.")
-        )
+        await self.change_presence(activity=discord.CustomActivity(name="Watching you sleep."))
 
     async def _idle_shutdown_watchdog(self) -> None:
         """Exit cleanly when all guilds are idle past AUTO_SHUTDOWN_MINUTES."""

@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Coroutine
 from typing import Any, cast
 
+import discord
 import pytest
 import wavelink
 
@@ -121,3 +122,22 @@ def test_shutdown_gracefully_still_closes_bot_if_pool_close_raises(
     assert failing_vc.cleaned_up is True
     assert state["pool_closed"] == 1
     assert state["closed"] == 1
+
+
+def test_on_ready_sets_custom_status_presence(monkeypatch: pytest.MonkeyPatch) -> None:
+    bot = TiminemBot(Settings(discord_token="test-token"))
+    recorded: list[Any] = []
+
+    async def fake_change_presence(*, activity: Any = None, **_kwargs: Any) -> None:
+        recorded.append(activity)
+
+    monkeypatch.setattr(bot, "change_presence", fake_change_presence)
+
+    _run_sync(bot.on_ready())
+
+    assert len(recorded) == 1
+    activity = recorded[0]
+    assert isinstance(activity, discord.CustomActivity)
+    payload = activity.to_dict()
+    assert payload["type"] == 4
+    assert payload["state"] == "Watching you sleep."
