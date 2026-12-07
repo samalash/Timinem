@@ -15,6 +15,7 @@ from timinem.player import TiminemPlayer
 from timinem.queue_ops import (
     compute_seek_position,
     format_duration,
+    parse_timestamp_ms,
     track_display_title,
     track_display_uri,
 )
@@ -444,6 +445,38 @@ class MusicCog(commands.Cog):
 
         await player.seek(0)
         await interaction.response.send_message(f"Restarted `{track_display_title(track)}`.")
+
+    @app_commands.command(
+        name="seek", description="Seeks to a specific timestamp in the current song."
+    )
+    @app_commands.describe(timestamp="Timestamp to jump to (e.g. 90, 1:30, or 1:02:05).")
+    async def seek(self, interaction: discord.Interaction, timestamp: str) -> None:
+        player = await self._require_guild_player(interaction)
+        if player is None:
+            return
+        track = await self._require_seekable_track(interaction, player)
+        if track is None:
+            return
+
+        try:
+            target_ms = parse_timestamp_ms(timestamp)
+        except ValueError as exc:
+            await interaction.response.send_message(f":x: {exc}", ephemeral=True)
+            return
+
+        if track.length > 0 and target_ms > track.length:
+            await interaction.response.send_message(
+                f":x: Timestamp `{format_duration(target_ms)}` exceeds the track length "
+                f"(`{format_duration(track.length)}`).",
+                ephemeral=True,
+            )
+            return
+
+        await player.seek(target_ms)
+        await interaction.response.send_message(
+            f"Seeked to `{format_duration(target_ms)}` / `{format_duration(track.length)}` "
+            f"in `{track_display_title(track)}`."
+        )
 
     @app_commands.command(name="skip", description="Skips the current song.")
     async def skip(self, interaction: discord.Interaction) -> None:

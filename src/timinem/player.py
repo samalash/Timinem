@@ -23,7 +23,9 @@ class TiminemPlayer(wavelink.Player):
         self.autoplay = wavelink.AutoPlayMode.partial
         self.text_channel_id: int | None = None
         self.last_activity: float = time.monotonic()
-        self._inactivity_task: asyncio.Task[None] | None = None
+        # Separate from wavelink.Player._inactivity_task so Wavelink's _inactivity_cancel()
+        # does not cancel our empty-voice-channel disconnect timer on track starts.
+        self._idle_disconnect_task: asyncio.Task[None] | None = None
 
     def mark_active(self) -> None:
         """Record recent guild playback or command activity and cancel any idle timer."""
@@ -47,18 +49,18 @@ class TiminemPlayer(wavelink.Player):
             except asyncio.CancelledError:
                 return
 
-        self._inactivity_task = asyncio.create_task(_runner())
+        self._idle_disconnect_task = asyncio.create_task(_runner())
 
     @property
     def has_pending_inactivity_disconnect(self) -> bool:
         """Return True when a per-guild voice inactivity timer is currently armed."""
-        return self._inactivity_task is not None and not self._inactivity_task.done()
+        return self._idle_disconnect_task is not None and not self._idle_disconnect_task.done()
 
     def cancel_inactivity_disconnect(self) -> None:
         """Cancel any pending per-guild voice disconnect timer."""
-        if self._inactivity_task and not self._inactivity_task.done():
-            self._inactivity_task.cancel()
-        self._inactivity_task = None
+        if self._idle_disconnect_task and not self._idle_disconnect_task.done():
+            self._idle_disconnect_task.cancel()
+        self._idle_disconnect_task = None
 
     def get_loop_label(self) -> str:
         """Return a human-readable label for the current Wavelink queue loop mode."""
