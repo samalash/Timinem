@@ -40,9 +40,32 @@ jobs:
     permissions:
       id-token: write
       contents: read
+      deployments: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Record GitHub deployment (in_progress)
+        id: gh_deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DEPLOY_ID="$(
+            jq -n \
+              --arg ref "${{ github.sha }}" \
+              --arg env "production" \
+              --arg desc "Deploy Timinem to AWS" \
+              '{ref: $ref, environment: $env, auto_merge: false, required_contexts: [], description: $desc}' \
+            | gh api "repos/${{ github.repository }}/deployments" -X POST --input - --jq '.id'
+          )"
+          echo "deployment_id=${DEPLOY_ID}" >> "$GITHUB_OUTPUT"
+          jq -n \
+            --arg state "in_progress" \
+            --arg log_url "$RUN_URL" \
+            --arg desc "Deploying Timinem to AWS..." \
+            '{state: $state, log_url: $log_url, description: $desc}' \
+          | gh api "repos/${{ github.repository }}/deployments/${DEPLOY_ID}/statuses" -X POST --input -
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -127,3 +150,23 @@ jobs:
               "MaxRuntimeHours=${MAX_RUNTIME_HOURS}" \
               "YoutubeOauthEnabled=${YOUTUBE_OAUTH_ENABLED}" \
               "CustomTracksEnabled=${CUSTOM_TRACKS_ENABLED}"
+
+      - name: Update GitHub deployment status
+        if: always() && steps.gh_deploy.outputs.deployment_id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ "${{ job.status }}" = "success" ]; then
+            STATE="success"
+            DESC="Deployed Timinem to AWS"
+          else
+            STATE="failure"
+            DESC="AWS deployment failed"
+          fi
+          jq -n \
+            --arg state "$STATE" \
+            --arg log_url "$RUN_URL" \
+            --arg desc "$DESC" \
+            '{state: $state, log_url: $log_url, description: $desc, auto_inactive: true}' \
+          | gh api "repos/${{ github.repository }}/deployments/${{ steps.gh_deploy.outputs.deployment_id }}/statuses" -X POST --input -
