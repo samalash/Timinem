@@ -309,15 +309,32 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: lavalink
 
+        - Name: bgutil-pot
+          Image: ghcr.io/jim60105/bgutil-pot:latest
+          Essential: false
+          PortMappings:
+            - ContainerPort: 4416
+              Protocol: tcp
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EcsLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: bgutil-pot
+
         - Name: bot
           Image: !Sub "${EcrRepositoryUri}:${BotImageTag}"
           Essential: true
           DependsOn:
             - ContainerName: lavalink
               Condition: HEALTHY
+            - ContainerName: bgutil-pot
+              Condition: START
           Environment:
             - Name: LAVALINK_URI
               Value: http://127.0.0.1:2333
+            - Name: POT_PROVIDER_URL
+              Value: http://127.0.0.1:4416
             - Name: VOICE_INACTIVITY_MINUTES
               Value: !Sub "${VoiceInactivityMinutes}"
             - Name: AUTO_SHUTDOWN_MINUTES

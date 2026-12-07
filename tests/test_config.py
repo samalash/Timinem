@@ -14,6 +14,8 @@ def test_settings_from_env_defaults() -> None:
     assert settings.auto_shutdown_minutes == 0
     assert settings.sync_guild_id is None
     assert settings.custom_tracks_manifest is None
+    assert settings.pot_provider_url is None
+    assert settings.pot_refresh_minutes == 30
 
 
 def test_settings_from_env_custom_values() -> None:
@@ -27,6 +29,8 @@ def test_settings_from_env_custom_values() -> None:
             "SYNC_GUILD_ID": "123456789012345678",
             "CUSTOM_TRACKS_MANIFEST": '{"intro": {"title": "Intro", "local_file": "intro.mp3"}}',
             "CUSTOM_TRACKS_S3_BUCKET": "my-private-bucket",
+            "POT_PROVIDER_URL": " http://127.0.0.1:4416 ",
+            "POT_REFRESH_MINUTES": "45",
         }
     )
     assert settings.discord_token == "legacy-env-name-token"
@@ -36,6 +40,8 @@ def test_settings_from_env_custom_values() -> None:
     assert settings.auto_shutdown_minutes == 20
     assert settings.sync_guild_id == 123456789012345678
     assert settings.custom_tracks_s3_bucket == "my-private-bucket"
+    assert settings.pot_provider_url == "http://127.0.0.1:4416"
+    assert settings.pot_refresh_minutes == 45
 
 
 def test_settings_requires_token() -> None:
@@ -49,3 +55,6 @@ def test_settings_rejects_invalid_integers() -> None:
 
     with pytest.raises(ValueError, match="AUTO_SHUTDOWN_MINUTES"):
         Settings.from_env({"DISCORD_TOKEN": "tok", "AUTO_SHUTDOWN_MINUTES": "abc"})
+
+    with pytest.raises(ValueError, match="POT_REFRESH_MINUTES"):
+        Settings.from_env({"DISCORD_TOKEN": "tok", "POT_REFRESH_MINUTES": "-1"})

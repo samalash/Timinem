@@ -15,6 +15,7 @@ from timinem.cogs.music import MusicCog
 from timinem.config import Settings
 from timinem.custom_tracks import CustomTrackRegistry
 from timinem.player import TiminemPlayer
+from timinem.pot_sync import sync_pot_token_once
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,7 @@ class TiminemBot(commands.Bot):
         )
         self._last_activity = time.monotonic()
         self._watchdog_task: asyncio.Task[None] | None = None
+        self._pot_refresh_task: asyncio.Task[None] | None = None
 
     def touch_activity(self) -> None:
         """Update global activity timestamp used by the idle process shutdown watchdog."""
@@ -42,6 +44,10 @@ class TiminemBot(commands.Bot):
     async def setup_hook(self) -> None:
         """Connect to Lavalink, register cogs, sync slash commands, and start watchdog."""
         await self._connect_lavalink_with_retry()
+        if self.settings.pot_provider_url:
+            await self._sync_pot_with_retry()
+            if self.settings.pot_refresh_minutes > 0:
+                self._pot_refresh_task = asyncio.create_task(self._pot_refresh_loop())
         await self.add_cog(MusicCog(self))
 
         if self.settings.sync_guild_id is not None:
@@ -85,6 +91,64 @@ class TiminemBot(commands.Bot):
         logger.info("Logged in as %s.", self.user)
         await self.change_presence(activity=discord.CustomActivity(name="Watching you sleep."))
 
+    async def _sync_pot_with_retry(self, *, max_attempts: int = 4) -> bool:
+        """Push an initial YouTube PO token to Lavalink while the sidecar finishes starting."""
+        provider_url = self.settings.pot_provider_url
+        if not provider_url:
+            return False
+
+        for attempt in range(1, max_attempts + 1):
+            try:
+                await asyncio.to_thread(
+                    sync_pot_token_once,
+                    provider_url,
+                    self.settings.lavalink_uri,
+                    self.settings.lavalink_password,
+                )
+                logger.info("Synced YouTube PO token to Lavalink.")
+                return True
+            except Exception as exc:
+                if attempt == max_attempts:
+                    logger.warning(
+                        "Failed to sync YouTube PO token after %d attempts (%s); continuing.",
+                        max_attempts,
+                        exc,
+                    )
+                    return False
+                delay = min(6.0, 2.0 * attempt)
+                logger.warning(
+                    "YouTube PO token sync attempt %d/%d failed (%s); retrying in %.1fs...",
+                    attempt,
+                    max_attempts,
+                    exc,
+                    delay,
+                )
+                await asyncio.sleep(delay)
+        return False
+
+    async def _pot_refresh_loop(self) -> None:
+        """Periodically refresh YouTube PO tokens while the bot remains running."""
+        provider_url = self.settings.pot_provider_url
+        if not provider_url:
+            return
+        interval_seconds = self.settings.pot_refresh_minutes * 60
+        try:
+            while not self.is_closed():
+                await asyncio.sleep(interval_seconds)
+                try:
+                    await asyncio.to_thread(
+                        sync_pot_token_once,
+                        provider_url,
+                        self.settings.lavalink_uri,
+                        self.settings.lavalink_password,
+                        bypass_cache=True,
+                    )
+                    logger.info("Refreshed YouTube PO token in Lavalink.")
+                except Exception as exc:
+                    logger.warning("Periodic YouTube PO token refresh failed (%s).", exc)
+        except asyncio.CancelledError:
+            return
+
     async def _idle_shutdown_watchdog(self) -> None:
         """Exit cleanly when all guilds are idle past AUTO_SHUTDOWN_MINUTES."""
         timeout_seconds = self.settings.auto_shutdown_minutes * 60
@@ -113,12 +177,9 @@ class TiminemBot(commands.Bot):
         except RuntimeError:
             current_task = None
 
-        if (
-            self._watchdog_task is not None
-            and not self._watchdog_task.done()
-            and self._watchdog_task is not current_task
-        ):
-            self._watchdog_task.cancel()
+        for task in (self._watchdog_task, self._pot_refresh_task):
+            if task is not None and not task.done() and task is not current_task:
+                task.cancel()
 
         for vc in list(self.voice_clients):
             player = cast(TiminemPlayer, vc)
