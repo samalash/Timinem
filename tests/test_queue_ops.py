@@ -9,6 +9,7 @@ from timinem.queue_ops import (
     format_duration,
     move_item,
     normalize_index,
+    parse_timestamp_ms,
     remove_item,
     slice_page,
     swap_items,
@@ -118,3 +119,15 @@ def test_compute_seek_position_clamps_bounds() -> None:
     assert compute_seek_position(5_000, -10, track_length_ms=120_000) == 0
     assert compute_seek_position(10_000, 15, track_length_ms=0) == 25_000
     assert compute_seek_position(5_000, -20, track_length_ms=0) == 0
+
+
+def test_parse_timestamp_ms_valid_and_invalid() -> None:
+    assert parse_timestamp_ms("0") == 0
+    assert parse_timestamp_ms(" 90 ") == 90_000
+    assert parse_timestamp_ms("1:30") == 90_000
+    assert parse_timestamp_ms("02:05") == 125_000
+    assert parse_timestamp_ms("1:02:05") == 3_725_000
+
+    for bad in ("", "   ", "-5", "1:60", "1:60:00", "1:00:60", "1:2:3:4", "abc", "1:2.5"):
+        with pytest.raises(ValueError):
+            parse_timestamp_ms(bad)

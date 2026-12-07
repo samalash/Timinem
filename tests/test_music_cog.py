@@ -356,3 +356,45 @@ def test_seek_commands_reject_idle_and_unseekable_tracks(monkeypatch: Any) -> No
     _run_sync(cog.restart.callback(cog, cast(discord.Interaction, interaction)))
     assert player.seek_calls == []
     assert interaction.response.messages == [(":x: This track does not support seeking.", True)]
+
+
+def test_seek_timestamp_command(monkeypatch: Any) -> None:
+    # Valid MM:SS timestamp + title_override
+    cog, player, interaction = _setup_seek_test(
+        monkeypatch,
+        length=240_000,
+        title="Unknown title",
+        title_override="Custom Track",
+    )
+    _run_sync(cog.seek.callback(cog, cast(discord.Interaction, interaction), "1:30"))
+    assert player.seek_calls == [90_000]
+    assert interaction.response.messages == [
+        ("Seeked to `01:30` / `04:00` in `Custom Track`.", False)
+    ]
+
+    # Invalid format rejected ephemerally without seeking
+    cog, player, interaction = _setup_seek_test(monkeypatch, length=240_000)
+    _run_sync(cog.seek.callback(cog, cast(discord.Interaction, interaction), "1:75"))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [
+        (":x: Seconds must be below 60 in `MM:SS` format.", True)
+    ]
+
+    # Exceeding track length rejected ephemerally without seeking
+    cog, player, interaction = _setup_seek_test(monkeypatch, length=120_000)
+    _run_sync(cog.seek.callback(cog, cast(discord.Interaction, interaction), "2:05"))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [
+        (":x: Timestamp `02:05` exceeds the track length (`02:00`).", True)
+    ]
+
+    # Idle / unseekable rejected
+    cog, player, interaction = _setup_seek_test(monkeypatch, playing=False, paused=False)
+    _run_sync(cog.seek.callback(cog, cast(discord.Interaction, interaction), "30"))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [(":x: Nothing is currently playing.", True)]
+
+    cog, player, interaction = _setup_seek_test(monkeypatch, is_stream=True)
+    _run_sync(cog.seek.callback(cog, cast(discord.Interaction, interaction), "30"))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [(":x: This track does not support seeking.", True)]

@@ -110,3 +110,33 @@ def compute_seek_position(
     if track_length_ms > 0:
         return min(target, track_length_ms)
     return target
+
+
+def parse_timestamp_ms(raw: str) -> int:
+    """Parse a timestamp string (`90`, `1:30`, or `1:02:05`) into milliseconds."""
+    cleaned = raw.strip()
+    if not cleaned:
+        raise ValueError("Enter a timestamp like `90`, `1:30`, or `1:02:05`.")
+
+    parts = cleaned.split(":")
+    if len(parts) > 3:
+        raise ValueError("Use `seconds`, `MM:SS`, or `HH:MM:SS` (for example `1:30`).")
+
+    if any(not (part.isascii() and part.isdigit()) for part in parts):
+        raise ValueError("Timestamp must contain non-negative whole numbers only.")
+
+    values = [int(part) for part in parts]
+    if len(values) == 1:
+        total_seconds = values[0]
+    elif len(values) == 2:
+        minutes, seconds = values
+        if seconds >= 60:
+            raise ValueError("Seconds must be below 60 in `MM:SS` format.")
+        total_seconds = minutes * 60 + seconds
+    else:
+        hours, minutes, seconds = values
+        if minutes >= 60 or seconds >= 60:
+            raise ValueError("Minutes and seconds must be below 60 in `HH:MM:SS` format.")
+        total_seconds = hours * 3600 + minutes * 60 + seconds
+
+    return total_seconds * 1000
