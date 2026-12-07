@@ -12,7 +12,12 @@ from discord import app_commands
 from discord.ext import commands
 
 from timinem.player import TiminemPlayer
-from timinem.queue_ops import format_duration, track_display_title, track_display_uri
+from timinem.queue_ops import (
+    compute_seek_position,
+    format_duration,
+    track_display_title,
+    track_display_uri,
+)
 from timinem.views import QueueView, build_queue_embed
 
 if TYPE_CHECKING:
@@ -346,6 +351,41 @@ class MusicCog(commands.Cog):
                 f"Duration: `{dur}`\n\nPosition **{position}** in queue."
             )
 
+    async def _require_seekable_track(
+        self, interaction: discord.Interaction, player: TiminemPlayer
+    ) -> wavelink.Playable | None:
+        """Ensure the player has an active, seekable track before seeking."""
+        if player.current is None or (not player.playing and not player.paused):
+            await interaction.response.send_message(
+                ":x: Nothing is currently playing.", ephemeral=True
+            )
+            return None
+        if player.current.is_stream or not getattr(player.current, "is_seekable", True):
+            await interaction.response.send_message(
+                ":x: This track does not support seeking.", ephemeral=True
+            )
+            return None
+        return player.current
+
+    async def _seek_relative(
+        self, interaction: discord.Interaction, delta_seconds: int, *, verb: str
+    ) -> None:
+        player = await self._require_guild_player(interaction)
+        if player is None:
+            return
+        track = await self._require_seekable_track(interaction, player)
+        if track is None:
+            return
+
+        target_ms = compute_seek_position(
+            player.position, delta_seconds, track_length_ms=track.length
+        )
+        await player.seek(target_ms)
+        await interaction.response.send_message(
+            f"{verb} **{abs(delta_seconds)}s** in `{track_display_title(track)}` "
+            f"(`{format_duration(target_ms)}` / `{format_duration(track.length)}`)."
+        )
+
     @app_commands.command(name="pause", description="Pauses the current song.")
     async def pause(self, interaction: discord.Interaction) -> None:
         player = await self._require_guild_player(interaction)
@@ -372,6 +412,38 @@ class MusicCog(commands.Cog):
             return
         await player.pause(False)
         await interaction.response.send_message("Resumed playback.")
+
+    @app_commands.command(name="forward", description="Seeks forward in the current song.")
+    @app_commands.describe(seconds="Seconds to seek forward (default: 10).")
+    async def forward(
+        self,
+        interaction: discord.Interaction,
+        seconds: app_commands.Range[int, 1, 3600] = 10,
+    ) -> None:
+        await self._seek_relative(interaction, seconds, verb="Fast-forwarded")
+
+    @app_commands.command(name="rewind", description="Rewinds the current song.")
+    @app_commands.describe(seconds="Seconds to rewind (default: 10).")
+    async def rewind(
+        self,
+        interaction: discord.Interaction,
+        seconds: app_commands.Range[int, 1, 3600] = 10,
+    ) -> None:
+        await self._seek_relative(interaction, -seconds, verb="Rewound")
+
+    @app_commands.command(
+        name="restart", description="Restarts the current song from the beginning."
+    )
+    async def restart(self, interaction: discord.Interaction) -> None:
+        player = await self._require_guild_player(interaction)
+        if player is None:
+            return
+        track = await self._require_seekable_track(interaction, player)
+        if track is None:
+            return
+
+        await player.seek(0)
+        await interaction.response.send_message(f"Restarted `{track_display_title(track)}`.")
 
     @app_commands.command(name="skip", description="Skips the current song.")
     async def skip(self, interaction: discord.Interaction) -> None:

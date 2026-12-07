@@ -257,3 +257,102 @@ def test_skip_uses_title_override_for_custom_tracks(monkeypatch: Any) -> None:
 
     assert player.skip_calls == [True]
     assert interaction.response.messages == [("Skipped `Custom Track`.", False)]
+
+
+def _setup_seek_test(
+    monkeypatch: Any,
+    *,
+    playing: bool = True,
+    paused: bool = False,
+    position: int = 30_000,
+    length: int = 120_000,
+    is_stream: bool = False,
+    is_seekable: bool = True,
+    title: str = "Demo Song",
+    title_override: str | None = None,
+) -> tuple[MusicCog, _FakePlayer, _FakeInteraction]:
+    monkeypatch.setattr(discord, "Member", _FakeMember)
+    bot = _FakeBot()
+    cog = MusicCog(cast(Any, bot))
+    channel = _FakeChannel(10, [_FakeMember(999, bot=True), _FakeMember(42, bot=False)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=channel, playing=playing, paused=paused)
+    player.position = position
+    if playing or paused:
+        extras = SimpleNamespace(title_override=title_override) if title_override else None
+        player.current = SimpleNamespace(
+            title=title,
+            length=length,
+            is_stream=is_stream,
+            is_seekable=is_seekable,
+            extras=extras,
+        )
+    guild.voice_client = player
+    user = _FakeMember(42, bot=False, voice=SimpleNamespace(channel=channel))
+    return cog, player, _FakeInteraction(guild, user)
+
+
+def test_forward_rewind_and_restart_seek_correctly(monkeypatch: Any) -> None:
+    # /forward default 10s
+    cog, player, interaction = _setup_seek_test(monkeypatch, position=30_000, length=120_000)
+    _run_sync(cog.forward.callback(cog, cast(discord.Interaction, interaction)))
+    assert player.seek_calls == [40_000]
+    assert interaction.response.messages == [
+        ("Fast-forwarded **10s** in `Demo Song` (`00:40` / `02:00`).", False)
+    ]
+
+    # /forward clamps at track end
+    cog, player, interaction = _setup_seek_test(monkeypatch, position=115_000, length=120_000)
+    _run_sync(cog.forward.callback(cog, cast(discord.Interaction, interaction), 20))
+    assert player.seek_calls == [120_000]
+    assert interaction.response.messages == [
+        ("Fast-forwarded **20s** in `Demo Song` (`02:00` / `02:00`).", False)
+    ]
+
+    # /rewind default 10s + clamps at 0
+    cog, player, interaction = _setup_seek_test(
+        monkeypatch,
+        position=5_000,
+        length=120_000,
+        title="Unknown title",
+        title_override="Custom Intro",
+    )
+    _run_sync(cog.rewind.callback(cog, cast(discord.Interaction, interaction)))
+    assert player.seek_calls == [0]
+    assert interaction.response.messages == [
+        ("Rewound **10s** in `Custom Intro` (`00:00` / `02:00`).", False)
+    ]
+
+    # /restart while paused seeks to 0 and uses title_override
+    cog, player, interaction = _setup_seek_test(
+        monkeypatch,
+        playing=False,
+        paused=True,
+        position=65_000,
+        length=120_000,
+        title="Unknown title",
+        title_override="Custom Track",
+    )
+    _run_sync(cog.restart.callback(cog, cast(discord.Interaction, interaction)))
+    assert player.seek_calls == [0]
+    assert interaction.response.messages == [("Restarted `Custom Track`.", False)]
+
+
+def test_seek_commands_reject_idle_and_unseekable_tracks(monkeypatch: Any) -> None:
+    # Nothing playing
+    cog, player, interaction = _setup_seek_test(monkeypatch, playing=False, paused=False)
+    _run_sync(cog.forward.callback(cog, cast(discord.Interaction, interaction)))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [(":x: Nothing is currently playing.", True)]
+
+    # Livestream
+    cog, player, interaction = _setup_seek_test(monkeypatch, is_stream=True)
+    _run_sync(cog.rewind.callback(cog, cast(discord.Interaction, interaction)))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [(":x: This track does not support seeking.", True)]
+
+    # Unseekable track
+    cog, player, interaction = _setup_seek_test(monkeypatch, is_seekable=False)
+    _run_sync(cog.restart.callback(cog, cast(discord.Interaction, interaction)))
+    assert player.seek_calls == []
+    assert interaction.response.messages == [(":x: This track does not support seeking.", True)]

@@ -97,3 +97,16 @@ def track_display_uri(track: object | None) -> str | None:
         return None
     uri = getattr(track, "uri", None)
     return str(uri) if uri else None
+
+
+def compute_seek_position(
+    current_ms: int,
+    delta_seconds: int,
+    *,
+    track_length_ms: int,
+) -> int:
+    """Compute a clamped target position in milliseconds for a relative seek."""
+    target = max(0, current_ms + delta_seconds * 1000)
+    if track_length_ms > 0:
+        return min(target, track_length_ms)
+    return target

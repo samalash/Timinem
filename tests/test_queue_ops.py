@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from timinem.queue_ops import (
+    compute_seek_position,
     format_duration,
     move_item,
     normalize_index,
@@ -108,3 +109,12 @@ def test_track_display_title_and_uri() -> None:
         )
         is None
     )
+
+
+def test_compute_seek_position_clamps_bounds() -> None:
+    assert compute_seek_position(30_000, 10, track_length_ms=120_000) == 40_000
+    assert compute_seek_position(115_000, 10, track_length_ms=120_000) == 120_000
+    assert compute_seek_position(25_000, -10, track_length_ms=120_000) == 15_000
+    assert compute_seek_position(5_000, -10, track_length_ms=120_000) == 0
+    assert compute_seek_position(10_000, 15, track_length_ms=0) == 25_000
+    assert compute_seek_position(5_000, -20, track_length_ms=0) == 0
