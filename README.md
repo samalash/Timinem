@@ -26,6 +26,7 @@ flowchart LR
 | :--- | :--- |
 | `/play <song>` | Plays a YouTube search query, video link, playlist link, or configured custom track |
 | `/pause` / `/unpause` | Pauses or resumes playback |
+| `/forward [seconds]` / `/rewind [seconds]` / `/restart` | Seeks forward/backward (10s default) or restarts the current track |
 | `/skip` / `/skipto <pos>` | Skips the current track or jumps to a 1-based queue position |
 | `/stop` / `/clear` | Stops playback and clears the queue, or clears upcoming tracks only |
 | `/queue` | Displays a paginated embed of Now Playing + upcoming tracks |
