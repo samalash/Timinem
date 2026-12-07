@@ -28,17 +28,17 @@ DISCORD_API_BASE = "https://discord.com/api/v10"
 COMMANDS_PAYLOAD: list[dict[str, Any]] = [
     {
         "name": "startup",
-        "description": "Starts the Timinem music server on demand (~45-60s boot time).",
+        "description": "Wakes up Timinem.",
         "type": 1,
     },
     {
         "name": "status",
-        "description": "Checks whether the Timinem music server is sleeping, starting, or running.",
+        "description": "Checks whether Timinem is sleeping, starting, or running.",
         "type": 1,
     },
     {
         "name": "shutdown",
-        "description": "Stops the running Timinem music server immediately.",
+        "description": "Puts Timinem to sleep.",
         "type": 1,
     },
 ]
@@ -240,7 +240,6 @@ def _handle_discord_command(
     family = os.environ["ECS_TASK_FAMILY"]
     subnets = [s.strip() for s in os.environ["ECS_SUBNET_IDS"].split(",") if s.strip()]
     security_group = os.environ["ECS_SECURITY_GROUP_ID"].strip()
-    max_hours = os.environ.get("MAX_RUNTIME_HOURS", "6")
 
     tasks = _describe_active_tasks(ecs_client, cluster, family)
 
@@ -263,24 +262,15 @@ def _handle_discord_command(
                 }
             },
         )
-        return (
-            "Waking up **Timinem** on AWS Fargate... "
-            "It should appear online in **~45-60 seconds**!"
-        )
+        return "Waking up **Timinem**... It should appear online in about 60 seconds."
 
     if command_name == "status":
         if not tasks:
-            return (
-                "Timinem is currently **sleeping** (`$0` compute running). "
-                "Use `/startup` to wake it."
-            )
+            return "Timinem is currently **sleeping**. Use `/startup` to wake it."
         task = tasks[0]
         status = str(task.get("lastStatus", "UNKNOWN"))
         uptime = _format_uptime(task, now_dt)
-        return (
-            f"Timinem is **{status.lower()}** "
-            f"(uptime: `{uptime}`, auto-watchdog cap: `{max_hours}h`)."
-        )
+        return f"Timinem is **{status.lower()}** (uptime: `{uptime}`)."
 
     if command_name == "shutdown":
         if not tasks:
@@ -291,7 +281,7 @@ def _handle_discord_command(
                 task=str(task["taskArn"]),
                 reason="Stopped via /shutdown command",
             )
-        return f"Stopping **{len(tasks)}** running Timinem task(s)."
+        return "Putting **Timinem** to sleep."
 
     return f"Unknown command `{command_name}`."
 
