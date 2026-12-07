@@ -468,3 +468,31 @@ def test_seek_timestamp_command(monkeypatch: Any) -> None:
     _run_sync(cog.seek.callback(cog, cast(discord.Interaction, interaction), "30"))
     assert player.seek_calls == []
     assert interaction.response.messages == [(":x: This track does not support seeking.", True)]
+
+
+def test_shutdown_command_message_and_call(monkeypatch: Any) -> None:
+    monkeypatch.setattr(discord, "Member", _FakeMember)
+    bot = _FakeBot()
+    shutdown_calls = 0
+
+    async def fake_is_owner(_user: Any) -> bool:
+        return True
+
+    async def fake_shutdown() -> None:
+        nonlocal shutdown_calls
+        shutdown_calls += 1
+
+    monkeypatch.setattr(bot, "is_owner", fake_is_owner, raising=False)
+    monkeypatch.setattr(bot, "shutdown_gracefully", fake_shutdown, raising=False)
+
+    cog = MusicCog(cast(Any, bot))
+    user = _FakeMember(42, bot=False)
+    monkeypatch.setattr(
+        user, "guild_permissions", SimpleNamespace(manage_guild=True), raising=False
+    )
+    interaction = _FakeInteraction(_FakeGuild(), user)
+
+    _run_sync(cog.shutdown.callback(cog, cast(discord.Interaction, interaction)))
+
+    assert shutdown_calls == 1
+    assert interaction.response.messages == [("Shutting down Timinem...", False)]
