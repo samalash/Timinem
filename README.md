@@ -89,7 +89,7 @@ When deploying to AWS, `s3_key` + `CUSTOM_TRACKS_S3_BUCKET` can be configured to
 
 Timinem can be hosted in AWS (`us-east-2`) using a **$0/mo-at-rest** wake-on-demand two-bot architecture:
 
-1. **`Timinem Launcher` (AWS Lambda Function URL, Python 3.14 ARM64):** Handles `/startup`, `/status`, and `/shutdown` via Discord HTTP Interactions (pure-Python Ed25519 verification) plus an hourly EventBridge hard max-runtime watchdog (`6h` default).
+1. **`Timinem Launcher` (AWS Lambda Function URL, Python 3.14 ARM64):** Handles `/startup` (alias `/timinem`), `/status`, and `/shutdown` via Discord HTTP Interactions (pure-Python Ed25519 verification) plus an hourly EventBridge hard max-runtime watchdog (`6h` default).
 2. **`Timinem` (Standalone ARM64 ECS Fargate task — `0.5 vCPU`, `2 GB RAM`):** Runs `bot` (`essential: true`), `lavalink` v4, and `yt-cipher` side by side. When all guilds stay idle past `AUTO_SHUTDOWN_MINUTES`, the bot exits cleanly (`0`), immediately terminating the entire task and stopping compute billing.
 3. **Auto-deploy on merge to `main` (`.github/workflows/deploy.yml`):** Validates code + CloudFormation templates on every PR, then (once bootstrapped) builds & pushes `linux/arm64` images via GitHub OIDC, uploads the Lambda zip, and updates the `timinem` CloudFormation stack automatically.
 

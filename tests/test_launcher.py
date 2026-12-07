@@ -124,7 +124,10 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
         now_fn=lambda: now,
     )
     sleeping_content = json.loads(status_resp["body"])["data"]["content"]
-    assert sleeping_content == "Timinem is currently **sleeping**. Use `/startup` to wake it."
+    assert (
+        sleeping_content
+        == "Timinem is currently **sleeping**. Use `/timinem` or `/startup` to wake it."
+    )
 
     # /startup when sleeping starts Fargate task
     start_resp = handler.lambda_handler(
@@ -144,6 +147,17 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
         startup_content
         == "Waking up **Timinem**... It should appear online in about 60 seconds."
     )
+
+    # /timinem alias when sleeping also wakes Timinem
+    ecs_alias = _FakeECS()
+    alias_resp = handler.lambda_handler(
+        _http_event(body={"type": 2, "data": {"name": "timinem"}}),
+        None,
+        ecs_client=ecs_alias,
+        now_fn=lambda: now,
+    )
+    assert len(ecs_alias.run_calls) == 1
+    assert json.loads(alias_resp["body"])["data"]["content"] == startup_content
 
     # /startup when already running does NOT spawn duplicate task
     now_dt = datetime.fromtimestamp(now, tz=UTC)
@@ -165,6 +179,17 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
     assert len(ecs_running.run_calls) == 0
     dup_content = json.loads(dup_resp["body"])["data"]["content"]
     assert dup_content == "Timinem is already **running** (uptime: `12m 0s`)."
+
+    # /timinem alias when already running also does NOT spawn duplicate task
+    dup_alias_resp = handler.lambda_handler(
+        _http_event(body={"type": 2, "data": {"name": "timinem"}}),
+        None,
+        ecs_client=ecs_running,
+        now_fn=lambda: now,
+    )
+    assert len(ecs_running.run_calls) == 0
+    assert json.loads(dup_alias_resp["body"])["data"]["content"] == dup_content
+    assert "timinem" in {cmd["name"] for cmd in handler.COMMANDS_PAYLOAD}
 
     # /status when running
     running_status_resp = handler.lambda_handler(

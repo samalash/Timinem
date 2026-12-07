@@ -32,6 +32,11 @@ COMMANDS_PAYLOAD: list[dict[str, Any]] = [
         "type": 1,
     },
     {
+        "name": "timinem",
+        "description": "Wakes up Timinem.",
+        "type": 1,
+    },
+    {
         "name": "status",
         "description": "Checks whether Timinem is sleeping, starting, or running.",
         "type": 1,
@@ -243,7 +248,7 @@ def _handle_discord_command(
 
     tasks = _describe_active_tasks(ecs_client, cluster, family)
 
-    if command_name == "startup":
+    if command_name in {"startup", "timinem"}:
         if tasks:
             status = str(tasks[0].get("lastStatus", "RUNNING"))
             uptime = _format_uptime(tasks[0], now_dt)
@@ -266,7 +271,7 @@ def _handle_discord_command(
 
     if command_name == "status":
         if not tasks:
-            return "Timinem is currently **sleeping**. Use `/startup` to wake it."
+            return "Timinem is currently **sleeping**. Use `/timinem` or `/startup` to wake it."
         task = tasks[0]
         status = str(task.get("lastStatus", "UNKNOWN"))
         uptime = _format_uptime(task, now_dt)
