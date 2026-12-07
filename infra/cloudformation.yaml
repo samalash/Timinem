@@ -49,13 +49,15 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
     Description: Enable YouTube OAuth2 using /timinem/youtube-oauth-refresh-token in SSM.
-  CustomTracksManifest:
+  CustomTracksEnabled:
     Type: String
-    Default: ""
-    Description: Optional JSON manifest mapping private custom track triggers to S3 keys.
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Enable private custom tracks loaded from /timinem/custom-tracks-manifest in SSM.
 
 Conditions:
   UseYoutubeOauth: !Equals [!Ref YoutubeOauthEnabled, "true"]
+  UseCustomTracks: !Equals [!Ref CustomTracksEnabled, "true"]
 
 Resources:
   # --------------------------------------------------------------------------
@@ -322,13 +324,18 @@ Resources:
               Value: !Sub "${AutoShutdownMinutes}"
             - Name: CUSTOM_TRACKS_S3_BUCKET
               Value: !Ref ArtifactsBucketName
-            - Name: CUSTOM_TRACKS_MANIFEST
-              Value: !Ref CustomTracksManifest
-          Secrets:
-            - Name: DISCORD_TOKEN
-              ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/discord-bot-token"
-            - Name: LAVALINK_PASSWORD
-              ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/lavalink-password"
+          Secrets: !If
+            - UseCustomTracks
+            - - Name: DISCORD_TOKEN
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/discord-bot-token"
+              - Name: LAVALINK_PASSWORD
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/lavalink-password"
+              - Name: CUSTOM_TRACKS_MANIFEST
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/custom-tracks-manifest"
+            - - Name: DISCORD_TOKEN
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/discord-bot-token"
+              - Name: LAVALINK_PASSWORD
+                ValueFrom: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/timinem/lavalink-password"
           LogConfiguration:
             LogDriver: awslogs
             Options:
