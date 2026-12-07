@@ -97,6 +97,7 @@ Timinem can be hosted in AWS (`us-east-2`) using a **$0/mo-at-rest** wake-on-dem
 - `/timinem/lavalink-password`
 - `/timinem/yt-cipher-token`
 - `/timinem/youtube-oauth-refresh-token` *(optional, only when `YOUTUBE_OAUTH_ENABLED=true`)*
+- `/timinem/custom-tracks-manifest` *(optional, only when `CUSTOM_TRACKS_ENABLED=true`)*
 
 ### Required GitHub Repository Variables (for Auto-Deploy)
 - `AWS_DEPLOY_ROLE_ARN` *(from `timinem-bootstrap` stack output)*

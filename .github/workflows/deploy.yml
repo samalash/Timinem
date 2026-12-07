@@ -106,7 +106,7 @@ jobs:
           VOICE_INACTIVITY_MINUTES: ${{ vars.VOICE_INACTIVITY_MINUTES || '10' }}
           MAX_RUNTIME_HOURS: ${{ vars.MAX_RUNTIME_HOURS || '6' }}
           YOUTUBE_OAUTH_ENABLED: ${{ vars.YOUTUBE_OAUTH_ENABLED || 'false' }}
-          CUSTOM_TRACKS_MANIFEST: ${{ vars.CUSTOM_TRACKS_MANIFEST || '' }}
+          CUSTOM_TRACKS_ENABLED: ${{ vars.CUSTOM_TRACKS_ENABLED || 'false' }}
         run: |
           aws cloudformation deploy \
             --region us-east-2 \
@@ -126,4 +126,4 @@ jobs:
               "VoiceInactivityMinutes=${VOICE_INACTIVITY_MINUTES}" \
               "MaxRuntimeHours=${MAX_RUNTIME_HOURS}" \
               "YoutubeOauthEnabled=${YOUTUBE_OAUTH_ENABLED}" \
-              "CustomTracksManifest=${CUSTOM_TRACKS_MANIFEST}"
+              "CustomTracksEnabled=${CUSTOM_TRACKS_ENABLED}"
