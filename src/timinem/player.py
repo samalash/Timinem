@@ -49,6 +49,11 @@ class TiminemPlayer(wavelink.Player):
 
         self._inactivity_task = asyncio.create_task(_runner())
 
+    @property
+    def has_pending_inactivity_disconnect(self) -> bool:
+        """Return True when a per-guild voice inactivity timer is currently armed."""
+        return self._inactivity_task is not None and not self._inactivity_task.done()
+
     def cancel_inactivity_disconnect(self) -> None:
         """Cancel any pending per-guild voice disconnect timer."""
         if self._inactivity_task and not self._inactivity_task.done():

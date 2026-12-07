@@ -45,6 +45,12 @@ class MusicCog(commands.Cog):
             return None
         return interaction.user.voice.channel
 
+    @staticmethod
+    def _has_human_listeners(player: TiminemPlayer) -> bool:
+        if player.channel is None:
+            return False
+        return any(not m.bot for m in player.channel.members)
+
     async def _require_guild_player(
         self, interaction: discord.Interaction, *, require_same_channel: bool = True
     ) -> TiminemPlayer | None:
@@ -70,7 +76,8 @@ class MusicCog(commands.Cog):
                 )
                 return None
 
-        player.mark_active()
+        if require_same_channel or self._has_human_listeners(player):
+            player.mark_active()
         self.bot.touch_activity()
         return player
 
@@ -119,11 +126,14 @@ class MusicCog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_wavelink_track_start(self, payload: wavelink.TrackStartEventPayload) -> None:
-        """Cancel idle timers and update activity whenever a track begins playing."""
+        """Update activity on track start without canceling empty-VC disconnect timers."""
         player = cast(TiminemPlayer | None, payload.player)
         if player is None:
             return
-        player.mark_active()
+        if self._has_human_listeners(player):
+            player.mark_active()
+        elif not player.has_pending_inactivity_disconnect:
+            self._schedule_idle_leave(player, reason="voice channel empty")
         self.bot.touch_activity()
         logger.info(
             "Guild %s started track: %s",
@@ -196,11 +206,13 @@ class MusicCog(commands.Cog):
         player = self._get_player(member.guild)
         if player is None or player.channel is None:
             return
+        if before.channel != player.channel and after.channel != player.channel:
+            return
 
-        non_bot_members = [m for m in player.channel.members if not m.bot]
-        if not non_bot_members:
-            self._schedule_idle_leave(player, reason="voice channel empty")
-        else:
+        if not self._has_human_listeners(player):
+            if not player.has_pending_inactivity_disconnect:
+                self._schedule_idle_leave(player, reason="voice channel empty")
+        elif player.playing or player.paused:
             player.cancel_inactivity_disconnect()
 
     # ------------------------------------------------------------------
