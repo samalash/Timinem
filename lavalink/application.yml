@@ -50,11 +50,11 @@ plugins:
     allowDirectVideoIds: true
     allowDirectPlaylistIds: true
     clients:
-      - TV
-      - MWEB
       - WEB
+      - MWEB
       - MUSIC
       - ANDROID_VR
+      - TV
       - TVHTML5_SIMPLY
       - WEBEMBEDDED
     remoteCipher:

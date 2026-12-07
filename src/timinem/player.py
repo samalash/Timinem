@@ -58,7 +58,16 @@ class TiminemPlayer(wavelink.Player):
 
     def cancel_inactivity_disconnect(self) -> None:
         """Cancel any pending per-guild voice disconnect timer."""
-        if self._idle_disconnect_task and not self._idle_disconnect_task.done():
+        try:
+            current_task = asyncio.current_task()
+        except RuntimeError:
+            current_task = None
+
+        if (
+            self._idle_disconnect_task is not None
+            and not self._idle_disconnect_task.done()
+            and self._idle_disconnect_task is not current_task
+        ):
             self._idle_disconnect_task.cancel()
         self._idle_disconnect_task = None
 

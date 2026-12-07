@@ -41,6 +41,8 @@ class Settings:
     custom_tracks_manifest: str | None = None
     custom_tracks_s3_bucket: str | None = None
     custom_tracks_lavalink_root: str = "/opt/Lavalink/custom_tracks"
+    pot_provider_url: str | None = None
+    pot_refresh_minutes: int = 30
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -57,6 +59,7 @@ class Settings:
         lavalink_root = (
             source.get("CUSTOM_TRACKS_LAVALINK_ROOT") or "/opt/Lavalink/custom_tracks"
         ).strip()
+        pot_provider_url = (source.get("POT_PROVIDER_URL") or "").strip() or None
 
         return cls(
             discord_token=token,
@@ -78,4 +81,11 @@ class Settings:
             custom_tracks_manifest=manifest,
             custom_tracks_s3_bucket=s3_bucket,
             custom_tracks_lavalink_root=lavalink_root,
+            pot_provider_url=pot_provider_url,
+            pot_refresh_minutes=_parse_int(
+                source.get("POT_REFRESH_MINUTES"),
+                30,
+                "POT_REFRESH_MINUTES",
+                minimum=0,
+            ),
         )

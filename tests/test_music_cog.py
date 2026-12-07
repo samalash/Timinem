@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Coroutine
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -240,6 +241,70 @@ def test_player_has_pending_inactivity_disconnect_property() -> None:
 
     player._idle_disconnect_task = cast(Any, SimpleNamespace(done=lambda: True))
     assert player.has_pending_inactivity_disconnect is False
+
+
+class _DummyIdleTask:
+    def __init__(self, *, done: bool = False) -> None:
+        self._done = done
+        self.cancelled = False
+
+    def done(self) -> bool:
+        return self._done
+
+    def cancel(self) -> bool:
+        self.cancelled = True
+        return True
+
+
+def test_cleanup_and_disconnect_does_not_cancel_self_when_called_from_timer(
+    monkeypatch: Any,
+) -> None:
+    player = object.__new__(TiminemPlayer)
+    idle_task = _DummyIdleTask()
+    player._idle_disconnect_task = cast(Any, idle_task)
+    events: list[str] = []
+
+    class _DummyQueue:
+        def reset(self) -> None:
+            events.append("reset")
+
+    async def fake_disconnect() -> None:
+        events.append("disconnect")
+
+    player.queue = cast(Any, _DummyQueue())
+    monkeypatch.setattr(player, "disconnect", fake_disconnect)
+    monkeypatch.setattr(asyncio, "current_task", lambda: idle_task)
+
+    _run_sync(player.cleanup_and_disconnect())
+
+    assert idle_task.cancelled is False
+    assert player._idle_disconnect_task is None
+    assert events == ["reset", "disconnect"]
+
+
+def test_cleanup_and_disconnect_cancels_timer_from_another_task(monkeypatch: Any) -> None:
+    player = object.__new__(TiminemPlayer)
+    idle_task = _DummyIdleTask()
+    other_task = _DummyIdleTask()
+    player._idle_disconnect_task = cast(Any, idle_task)
+    events: list[str] = []
+
+    class _DummyQueue:
+        def reset(self) -> None:
+            events.append("reset")
+
+    async def fake_disconnect() -> None:
+        events.append("disconnect")
+
+    player.queue = cast(Any, _DummyQueue())
+    monkeypatch.setattr(player, "disconnect", fake_disconnect)
+    monkeypatch.setattr(asyncio, "current_task", lambda: other_task)
+
+    _run_sync(player.cleanup_and_disconnect())
+
+    assert idle_task.cancelled is True
+    assert player._idle_disconnect_task is None
+    assert events == ["reset", "disconnect"]
 
 
 def test_skip_uses_title_override_for_custom_tracks(monkeypatch: Any) -> None:
