@@ -227,13 +227,18 @@ def test_voice_state_update_ignores_unrelated_vc_and_manages_empty_timer() -> No
 
 def test_player_has_pending_inactivity_disconnect_property() -> None:
     player = object.__new__(TiminemPlayer)
-    player._inactivity_task = None
+    player._idle_disconnect_task = None
     assert player.has_pending_inactivity_disconnect is False
 
-    player._inactivity_task = cast(Any, SimpleNamespace(done=lambda: False))
+    player._idle_disconnect_task = cast(Any, SimpleNamespace(done=lambda: False))
     assert player.has_pending_inactivity_disconnect is True
 
-    player._inactivity_task = cast(Any, SimpleNamespace(done=lambda: True))
+    # Wavelink's internal _inactivity_cancel() must not disturb _idle_disconnect_task.
+    player._inactivity_task = None
+    player._inactivity_cancel()
+    assert player.has_pending_inactivity_disconnect is True
+
+    player._idle_disconnect_task = cast(Any, SimpleNamespace(done=lambda: True))
     assert player.has_pending_inactivity_disconnect is False
 
 
