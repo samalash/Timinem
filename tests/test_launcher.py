@@ -123,7 +123,8 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
         ecs_client=ecs,
         now_fn=lambda: now,
     )
-    assert "sleeping" in json.loads(status_resp["body"])["data"]["content"]
+    sleeping_content = json.loads(status_resp["body"])["data"]["content"]
+    assert sleeping_content == "Timinem is currently **sleeping**. Use `/startup` to wake it."
 
     # /startup when sleeping starts Fargate task
     start_resp = handler.lambda_handler(
@@ -138,7 +139,11 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
         "subnet-aaa",
         "subnet-bbb",
     ]
-    assert "Waking up" in json.loads(start_resp["body"])["data"]["content"]
+    startup_content = json.loads(start_resp["body"])["data"]["content"]
+    assert (
+        startup_content
+        == "Waking up **Timinem**... It should appear online in about 60 seconds."
+    )
 
     # /startup when already running does NOT spawn duplicate task
     now_dt = datetime.fromtimestamp(now, tz=UTC)
@@ -158,7 +163,18 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
         now_fn=lambda: now,
     )
     assert len(ecs_running.run_calls) == 0
-    assert "already **running**" in json.loads(dup_resp["body"])["data"]["content"]
+    dup_content = json.loads(dup_resp["body"])["data"]["content"]
+    assert dup_content == "Timinem is already **running** (uptime: `12m 0s`)."
+
+    # /status when running
+    running_status_resp = handler.lambda_handler(
+        _http_event(body={"type": 2, "data": {"name": "status"}}),
+        None,
+        ecs_client=ecs_running,
+        now_fn=lambda: now,
+    )
+    running_status_content = json.loads(running_status_resp["body"])["data"]["content"]
+    assert running_status_content == "Timinem is **running** (uptime: `12m 0s`)."
 
     # /shutdown stops active tasks
     stop_resp = handler.lambda_handler(
@@ -168,7 +184,33 @@ def test_http_ping_and_startup_status_shutdown(monkeypatch: pytest.MonkeyPatch) 
         now_fn=lambda: now,
     )
     assert len(ecs_running.stop_calls) == 1
-    assert "Stopping **1**" in json.loads(stop_resp["body"])["data"]["content"]
+    stop_content = json.loads(stop_resp["body"])["data"]["content"]
+    assert stop_content == "Putting **Timinem** to sleep."
+
+    # /shutdown when already sleeping
+    sleep_stop_resp = handler.lambda_handler(
+        _http_event(body={"type": 2, "data": {"name": "shutdown"}}),
+        None,
+        ecs_client=ecs,
+        now_fn=lambda: now,
+    )
+    sleep_stop_content = json.loads(sleep_stop_resp["body"])["data"]["content"]
+    assert sleep_stop_content == "Timinem is already **sleeping**."
+
+    # Public-facing messages and command descriptions omit infra/cost details
+    forbidden = ("fargate", "$0", "watchdog", "task", "on demand", "boot time")
+    all_copy = [
+        sleeping_content,
+        startup_content,
+        dup_content,
+        running_status_content,
+        stop_content,
+        sleep_stop_content,
+        *(cmd["description"] for cmd in handler.COMMANDS_PAYLOAD),
+    ]
+    for text in all_copy:
+        lowered = text.lower()
+        assert all(term not in lowered for term in forbidden), f"Unexpected infra term in {text!r}"
 
 
 def test_watchdog_stops_only_overdue_tasks() -> None:

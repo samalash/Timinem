@@ -1,7 +1,7 @@
 """Synchronous unit tests for paginated /queue embed formatting."""
 
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 
 from timinem.player import TiminemPlayer
 from timinem.views import build_queue_embed
@@ -13,6 +13,7 @@ class _DummyTrack:
     uri: str | None
     length: int
     is_stream: bool = False
+    extras: Any = None
 
 
 class _DummyPlayer:
@@ -66,3 +67,27 @@ def test_build_queue_embed_empty_queue() -> None:
     assert len(embed.fields) == 1
     assert embed.fields[0].name == "Now Playing"
     assert embed.fields[0].value == "Nothing currently playing."
+
+
+def test_build_queue_embed_prefers_title_override_and_hides_private_uri() -> None:
+    custom_current = _DummyTrack(
+        title="Unknown title",
+        uri="https://private-bucket.s3.invalid/custom.mp3?X-Amz-Signature=secret",
+        length=45_000,
+        extras={"title_override": "Custom Track", "hide_uri": True},
+    )
+    custom_queued = _DummyTrack(
+        title="Unknown title",
+        uri="/opt/Lavalink/custom_tracks/intro.mp3",
+        length=30_000,
+        extras={"title_override": "Custom Intro", "hide_uri": True},
+    )
+    player = cast(TiminemPlayer, _DummyPlayer(current=custom_current, queue=[custom_queued]))
+
+    embed, _, _ = build_queue_embed(player, page=1)
+
+    assert embed.description is not None
+    assert "`Custom Intro` (`00:30`)" in embed.description
+    assert "/opt/Lavalink" not in embed.description
+    assert embed.fields[0].value == "`Custom Track` (`00:45`)"
+    assert "X-Amz-Signature" not in (embed.fields[0].value or "")

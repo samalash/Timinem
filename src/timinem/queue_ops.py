@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
+from typing import Any
 
 
 def format_duration(ms: int | None, *, is_stream: bool = False) -> str:
@@ -66,3 +68,32 @@ def slice_page[T](items: list[T], page: int, per_page: int = 10) -> tuple[list[T
     clamped = max(1, min(page, total_pages))
     start = (clamped - 1) * per_page
     return list(items[start : start + per_page]), clamped, total_pages
+
+
+def _extra_value(track: object | None, key: str) -> Any:
+    """Read a key from track.extras whether it is a Mapping or namespace."""
+    extras = getattr(track, "extras", None)
+    if extras is None:
+        return None
+    if isinstance(extras, Mapping):
+        return extras.get(key)
+    return getattr(extras, key, None)
+
+
+def track_display_title(track: object | None, *, fallback: str = "Unknown track") -> str:
+    """Return any custom title override stored in Wavelink extras, else track.title."""
+    if track is None:
+        return fallback
+    override = _extra_value(track, "title_override")
+    if override:
+        return str(override)
+    title = getattr(track, "title", None)
+    return str(title) if title else fallback
+
+
+def track_display_uri(track: object | None) -> str | None:
+    """Return the track URI unless hidden (e.g. private presigned S3 URLs or local paths)."""
+    if track is None or _extra_value(track, "hide_uri"):
+        return None
+    uri = getattr(track, "uri", None)
+    return str(uri) if uri else None

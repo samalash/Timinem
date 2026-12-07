@@ -6,7 +6,12 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from timinem.queue_ops import format_duration, slice_page
+from timinem.queue_ops import (
+    format_duration,
+    slice_page,
+    track_display_title,
+    track_display_uri,
+)
 
 if TYPE_CHECKING:
     from timinem.player import TiminemPlayer
@@ -42,8 +47,8 @@ def _format_track_line(track: object, *, index_1based: int | None = None) -> str
     length = getattr(track, "length", None)
     is_stream = bool(getattr(track, "is_stream", False))
     dur = format_duration(length, is_stream=is_stream)
-    title = _format_track_title(_display_title(track))
-    uri = getattr(track, "uri", None)
+    title = _format_track_title(track_display_title(track))
+    uri = track_display_uri(track)
 
     prefix = f"**{index_1based}.** " if index_1based is not None else ""
     if uri:
@@ -88,16 +93,6 @@ def build_queue_embed(player: TiminemPlayer, page: int = 1) -> tuple[discord.Emb
         )
     )
     return embed, current_page, total_pages
-
-
-def _display_title(track: object) -> str:
-    """Return any custom title override stored in Wavelink extras, else track.title."""
-    extras = getattr(track, "extras", None)
-    if extras is not None:
-        override = getattr(extras, "title_override", None)
-        if override:
-            return str(override)
-    return str(getattr(track, "title", "Unknown Track"))
 
 
 class QueueView(discord.ui.View):

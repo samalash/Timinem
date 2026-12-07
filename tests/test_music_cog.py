@@ -1,0 +1,259 @@
+"""Synchronous unit tests for MusicCog voice timers, title display, and seek commands."""
+
+from __future__ import annotations
+
+from collections.abc import Coroutine
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Any, cast
+
+import discord
+import wavelink
+
+from timinem.cogs.music import MusicCog
+from timinem.config import Settings
+from timinem.player import TiminemPlayer
+
+
+def _run_sync[T](coro: Coroutine[Any, Any, T]) -> T:
+    """Drive a coroutine without creating an event loop (sandbox-safe)."""
+    try:
+        coro.send(None)
+    except StopIteration as exc:
+        return cast(T, exc.value)
+    raise AssertionError("Expected coroutine to complete without yielding.")
+
+
+@dataclass
+class _FakeMember:
+    id: int
+    bot: bool = False
+    guild: _FakeGuild | None = None
+    voice: Any = None
+
+
+class _FakeChannel:
+    def __init__(self, channel_id: int, members: list[_FakeMember]) -> None:
+        self.id = channel_id
+        self.members = members
+
+
+class _FakeGuild:
+    def __init__(self, guild_id: int = 100, voice_client: Any = None) -> None:
+        self.id = guild_id
+        self.voice_client = voice_client
+
+
+class _FakeBot:
+    def __init__(self, bot_user_id: int = 999, voice_inactivity_minutes: int = 10) -> None:
+        self.user = SimpleNamespace(id=bot_user_id)
+        self.settings = Settings(
+            discord_token="test-token",
+            voice_inactivity_minutes=voice_inactivity_minutes,
+        )
+        self.activity_touches = 0
+
+    def touch_activity(self) -> None:
+        self.activity_touches += 1
+
+
+class _FakeResponse:
+    def __init__(self) -> None:
+        self.messages: list[tuple[str, bool]] = []
+
+    async def send_message(
+        self, content: str = "", *, ephemeral: bool = False, **_kwargs: Any
+    ) -> None:
+        self.messages.append((content, ephemeral))
+
+
+class _FakeInteraction:
+    def __init__(self, guild: _FakeGuild, user: Any) -> None:
+        self.guild = guild
+        self.user = user
+        self.response = _FakeResponse()
+
+
+class _FakePlayer:
+    def __init__(
+        self,
+        *,
+        guild: _FakeGuild,
+        channel: _FakeChannel | None,
+        playing: bool = True,
+        paused: bool = False,
+        pending_timer: bool = False,
+    ) -> None:
+        self.guild = guild
+        self.channel = channel
+        self.connected = channel is not None
+        self.playing = playing
+        self.paused = paused
+        self.has_pending_inactivity_disconnect = pending_timer
+        self.mark_active_calls = 0
+        self.cancel_calls = 0
+        self.schedule_calls: list[float] = []
+        self.current: Any = None
+        self.position = 0
+        self.skip_calls: list[bool] = []
+        self.seek_calls: list[int] = []
+
+    async def skip(self, *, force: bool = False) -> None:
+        self.skip_calls.append(force)
+
+    async def seek(self, position: int = 0, /) -> None:
+        self.seek_calls.append(position)
+        self.position = position
+
+    def mark_active(self) -> None:
+        self.mark_active_calls += 1
+        self.cancel_inactivity_disconnect()
+
+    def schedule_inactivity_disconnect(self, timeout_seconds: float, _on_timeout: Any) -> None:
+        self.has_pending_inactivity_disconnect = True
+        self.schedule_calls.append(timeout_seconds)
+
+    def cancel_inactivity_disconnect(self) -> None:
+        self.cancel_calls += 1
+        self.has_pending_inactivity_disconnect = False
+
+
+def test_track_start_in_empty_vc_preserves_existing_inactivity_timer() -> None:
+    bot = _FakeBot()
+    cog = MusicCog(cast(Any, bot))
+    channel = _FakeChannel(1, [_FakeMember(999, bot=True)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=channel, pending_timer=True)
+    guild.voice_client = player
+
+    payload = SimpleNamespace(player=player, track=SimpleNamespace(title="Next Song"))
+    _run_sync(cog.on_wavelink_track_start(cast(wavelink.TrackStartEventPayload, payload)))
+
+    assert player.mark_active_calls == 0
+    assert player.cancel_calls == 0
+    assert player.has_pending_inactivity_disconnect is True
+    assert player.schedule_calls == []
+    assert bot.activity_touches == 1
+
+
+def test_track_start_in_empty_vc_arms_timer_when_none_pending() -> None:
+    bot = _FakeBot(voice_inactivity_minutes=12)
+    cog = MusicCog(cast(Any, bot))
+    channel = _FakeChannel(1, [_FakeMember(999, bot=True)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=channel, pending_timer=False)
+    guild.voice_client = player
+
+    payload = SimpleNamespace(player=player, track=SimpleNamespace(title="Solo Track"))
+    _run_sync(cog.on_wavelink_track_start(cast(wavelink.TrackStartEventPayload, payload)))
+
+    assert player.mark_active_calls == 0
+    assert player.has_pending_inactivity_disconnect is True
+    assert player.schedule_calls == [720]
+
+
+def test_track_start_with_human_listener_marks_player_active() -> None:
+    bot = _FakeBot()
+    cog = MusicCog(cast(Any, bot))
+    channel = _FakeChannel(1, [_FakeMember(999, bot=True), _FakeMember(42, bot=False)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=channel, pending_timer=True)
+    guild.voice_client = player
+
+    payload = SimpleNamespace(player=player, track=SimpleNamespace(title="Party Song"))
+    _run_sync(cog.on_wavelink_track_start(cast(wavelink.TrackStartEventPayload, payload)))
+
+    assert player.mark_active_calls == 1
+    assert player.cancel_calls == 1
+    assert player.has_pending_inactivity_disconnect is False
+
+
+def test_voice_state_update_ignores_unrelated_vc_and_manages_empty_timer() -> None:
+    bot = _FakeBot(voice_inactivity_minutes=10)
+    cog = MusicCog(cast(Any, bot))
+    bot_vc = _FakeChannel(10, [_FakeMember(999, bot=True)])
+    other_vc = _FakeChannel(20, [_FakeMember(55, bot=False)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=bot_vc, playing=True, pending_timer=False)
+    guild.voice_client = player
+
+    human = _FakeMember(42, bot=False)
+    human.guild = guild
+
+    # Event in an unrelated channel must be ignored.
+    _run_sync(
+        cog.on_voice_state_update(
+            cast(discord.Member, human),
+            cast(discord.VoiceState, SimpleNamespace(channel=other_vc)),
+            cast(discord.VoiceState, SimpleNamespace(channel=None)),
+        )
+    )
+    assert player.schedule_calls == []
+
+    # Last human leaves bot's VC -> arms timer once.
+    _run_sync(
+        cog.on_voice_state_update(
+            cast(discord.Member, human),
+            cast(discord.VoiceState, SimpleNamespace(channel=bot_vc)),
+            cast(discord.VoiceState, SimpleNamespace(channel=None)),
+        )
+    )
+    assert player.schedule_calls == [600]
+
+    # Another bot event in bot's VC while still empty does NOT reset pending timer.
+    other_bot = _FakeMember(888, bot=True)
+    other_bot.guild = guild
+    _run_sync(
+        cog.on_voice_state_update(
+            cast(discord.Member, other_bot),
+            cast(discord.VoiceState, SimpleNamespace(channel=bot_vc)),
+            cast(discord.VoiceState, SimpleNamespace(channel=None)),
+        )
+    )
+    assert player.schedule_calls == [600]
+
+    # Human rejoins bot's VC while playing -> cancels pending timer.
+    bot_vc.members.append(human)
+    _run_sync(
+        cog.on_voice_state_update(
+            cast(discord.Member, human),
+            cast(discord.VoiceState, SimpleNamespace(channel=None)),
+            cast(discord.VoiceState, SimpleNamespace(channel=bot_vc)),
+        )
+    )
+    assert player.cancel_calls == 1
+    assert player.has_pending_inactivity_disconnect is False
+
+
+def test_player_has_pending_inactivity_disconnect_property() -> None:
+    player = object.__new__(TiminemPlayer)
+    player._inactivity_task = None
+    assert player.has_pending_inactivity_disconnect is False
+
+    player._inactivity_task = cast(Any, SimpleNamespace(done=lambda: False))
+    assert player.has_pending_inactivity_disconnect is True
+
+    player._inactivity_task = cast(Any, SimpleNamespace(done=lambda: True))
+    assert player.has_pending_inactivity_disconnect is False
+
+
+def test_skip_uses_title_override_for_custom_tracks(monkeypatch: Any) -> None:
+    monkeypatch.setattr(discord, "Member", _FakeMember)
+    bot = _FakeBot()
+    cog = MusicCog(cast(Any, bot))
+    channel = _FakeChannel(10, [_FakeMember(999, bot=True), _FakeMember(42, bot=False)])
+    guild = _FakeGuild()
+    player = _FakePlayer(guild=guild, channel=channel, playing=True)
+    player.current = SimpleNamespace(
+        title="Unknown title",
+        extras=SimpleNamespace(title_override="Custom Track", hide_uri=True),
+    )
+    guild.voice_client = player
+
+    user = _FakeMember(42, bot=False, voice=SimpleNamespace(channel=channel))
+    interaction = _FakeInteraction(guild, user)
+
+    _run_sync(cog.skip.callback(cog, cast(discord.Interaction, interaction)))
+
+    assert player.skip_calls == [True]
+    assert interaction.response.messages == [("Skipped `Custom Track`.", False)]

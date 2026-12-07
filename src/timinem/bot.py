@@ -83,9 +83,7 @@ class TiminemBot(commands.Bot):
 
     async def on_ready(self) -> None:
         logger.info("Logged in as %s.", self.user)
-        await self.change_presence(
-            activity=discord.Activity(type=discord.ActivityType.watching, name="you sleep.")
-        )
+        await self.change_presence(activity=discord.CustomActivity(name="Watching you sleep."))
 
     async def _idle_shutdown_watchdog(self) -> None:
         """Exit cleanly when all guilds are idle past AUTO_SHUTDOWN_MINUTES."""
@@ -110,12 +108,28 @@ class TiminemBot(commands.Bot):
 
     async def shutdown_gracefully(self) -> None:
         """Disconnect all guild voice players, close Lavalink nodes, and exit the bot."""
-        if self._watchdog_task and not self._watchdog_task.done():
+        try:
+            current_task = asyncio.current_task()
+        except RuntimeError:
+            current_task = None
+
+        if (
+            self._watchdog_task is not None
+            and not self._watchdog_task.done()
+            and self._watchdog_task is not current_task
+        ):
             self._watchdog_task.cancel()
 
         for vc in list(self.voice_clients):
             player = cast(TiminemPlayer, vc)
-            await player.cleanup_and_disconnect()
+            try:
+                await player.cleanup_and_disconnect()
+            except Exception:
+                logger.exception("Failed to clean up voice client during shutdown.")
 
-        await wavelink.Pool.close()
-        await self.close()
+        try:
+            await wavelink.Pool.close()
+        except Exception:
+            logger.exception("Failed to close Wavelink pool cleanly.")
+        finally:
+            await self.close()
