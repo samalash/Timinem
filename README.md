@@ -101,12 +101,17 @@ Timinem can be hosted in AWS (`us-east-2`) using a **$0/mo-at-rest** wake-on-dem
 - `/timinem/youtube-oauth-refresh-token` *(optional, only when `YOUTUBE_OAUTH_ENABLED=true`)*
 - `/timinem/custom-tracks-manifest` *(optional, only when `CUSTOM_TRACKS_ENABLED=true`)*
 
-### Required GitHub Repository Variables (for Auto-Deploy)
+### Required GitHub Repository Secrets (for Auto-Deploy)
+Stored as Secrets so account IDs, bucket names, and Discord app identifiers stay masked in Actions logs:
 - `AWS_DEPLOY_ROLE_ARN` *(from `timinem-bootstrap` stack output)*
 - `ARTIFACTS_BUCKET` *(from `timinem-bootstrap` stack output)*
 - `ECR_REPOSITORY_URI` *(from `timinem-bootstrap` stack output)*
 - `LAUNCHER_APP_ID`
 - `LAUNCHER_PUBLIC_KEY`
+
+### Required & Optional GitHub Repository Variables
+- `AWS_DEPLOY_ENABLED=true` *(required to enable the `deploy` job on pushes to `main`)*
+- Optional flags: `YOUTUBE_OAUTH_ENABLED`, `CUSTOM_TRACKS_ENABLED`, `AUTO_SHUTDOWN_MINUTES`, `VOICE_INACTIVITY_MINUTES`, `MAX_RUNTIME_HOURS`
 
 ## Running Tests & Lint
 
