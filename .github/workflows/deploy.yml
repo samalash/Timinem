@@ -35,7 +35,7 @@ jobs:
     needs: verify
     if: >-
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      vars.AWS_DEPLOY_ROLE_ARN != ''
+      vars.AWS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -78,8 +78,9 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-2
+          mask-aws-account-id: true
 
       - name: Log in to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
@@ -100,7 +101,7 @@ jobs:
           file: ./Dockerfile
           platforms: linux/arm64
           push: true
-          tags: ${{ vars.ECR_REPOSITORY_URI }}:bot-${{ env.SHA8 }}
+          tags: ${{ secrets.ECR_REPOSITORY_URI }}:bot-${{ env.SHA8 }}
 
       - name: Build and push ARM64 Lavalink image
         uses: docker/build-push-action@v6
@@ -109,7 +110,7 @@ jobs:
           file: ./lavalink/Dockerfile
           platforms: linux/arm64
           push: true
-          tags: ${{ vars.ECR_REPOSITORY_URI }}:lavalink-${{ env.SHA8 }}
+          tags: ${{ secrets.ECR_REPOSITORY_URI }}:lavalink-${{ env.SHA8 }}
 
       - name: Package and upload Launcher Lambda zip
         run: |
@@ -117,14 +118,14 @@ jobs:
           cat package_meta.txt
           S3_KEY="$(grep '^S3_KEY=' package_meta.txt | cut -d= -f2)"
           echo "LAUNCHER_S3_KEY=${S3_KEY}" >> "$GITHUB_ENV"
-          aws s3 cp dist/timinem-launcher.zip "s3://${{ vars.ARTIFACTS_BUCKET }}/${S3_KEY}"
+          aws s3 cp dist/timinem-launcher.zip "s3://${{ secrets.ARTIFACTS_BUCKET }}/${S3_KEY}"
 
       - name: Deploy CloudFormation stack
         env:
-          ARTIFACTS_BUCKET: ${{ vars.ARTIFACTS_BUCKET }}
-          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
-          LAUNCHER_APP_ID: ${{ vars.LAUNCHER_APP_ID }}
-          LAUNCHER_PUBLIC_KEY: ${{ vars.LAUNCHER_PUBLIC_KEY }}
+          ARTIFACTS_BUCKET: ${{ secrets.ARTIFACTS_BUCKET }}
+          ECR_REPOSITORY_URI: ${{ secrets.ECR_REPOSITORY_URI }}
+          LAUNCHER_APP_ID: ${{ secrets.LAUNCHER_APP_ID }}
+          LAUNCHER_PUBLIC_KEY: ${{ secrets.LAUNCHER_PUBLIC_KEY }}
           AUTO_SHUTDOWN_MINUTES: ${{ vars.AUTO_SHUTDOWN_MINUTES || '15' }}
           VOICE_INACTIVITY_MINUTES: ${{ vars.VOICE_INACTIVITY_MINUTES || '10' }}
           MAX_RUNTIME_HOURS: ${{ vars.MAX_RUNTIME_HOURS || '6' }}

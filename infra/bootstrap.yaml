@@ -371,5 +371,5 @@ Outputs:
     Description: ECR repository name.
     Value: !Ref EcrRepository
   GitHubDeployRoleArn:
-    Description: IAM Role ARN to set as GitHub Actions variable AWS_DEPLOY_ROLE_ARN.
+    Description: IAM Role ARN to set as GitHub Actions secret AWS_DEPLOY_ROLE_ARN.
     Value: !GetAtt GitHubDeployRole.Arn
